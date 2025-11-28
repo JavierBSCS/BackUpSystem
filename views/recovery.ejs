@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>File Recovery - Backup System</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+      <h2>Backup System</h2>
+
+      <a href="/users/profile">👤 Profile</a>
+      <a href="/users/jobs">🔄 Backup Jobs</a>
+      <a href="/users/recovery" class="active">📁 File Recovery</a>
+      <a href="/users/reports">📊 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users">👥 Manage Users</a>
+        <a href="/users/storage">💾 Storage Management</a>
+        <a href="/users/logs">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      <div class="container">
+                    <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <h1>📁 File Recovery</h1>
+        <p class="lead">Restore files and data from backup archives</p>
+
+        <!-- Recovery Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>📦</i>
+              <h3>Available Backups</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                47
+              </div>
+              <div class="status-details">
+                <span>Backup Sets</span>
+                <span>Ready</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>🔄</i>
+              <h3>Recent Recoveries</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-blue);">
+                12
+              </div>
+              <div class="status-details">
+                <span>Today</span>
+                <span>Total: 128</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>✅</i>
+              <h3>Success Rate</h3>
+            </div>
+            <div class="stat-content">
+              <div class="progress-bar">
+                <div class="progress-fill backup"></div>
+              </div>
+              <div class="status-details">
+                <span>98% Success</span>
+                <span>This Month</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>⏱️</i>
+              <h3>Avg Recovery Time</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-purple);">
+                2.3s
+              </div>
+              <div class="status-details">
+                <span>Per File</span>
+                <span>Fast</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recovery Interface -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>Browse Backup Archives</h3>
+            <div>
+              <button class="btn btn-primary" onclick="searchBackups()">🔍 Search Files</button>
+              <button class="btn btn-outline" onclick="showRecoveryHistory()">📋 Recovery History</button>
+            </div>
+          </div>
+          
+          <!-- Backup Selection -->
+          <div class="filter-bar">
+            <input 
+              type="text" 
+              id="searchFiles" 
+              placeholder="Search files and folders..."
+              onkeyup="filterFiles()"
+            />
+            <select id="backupDateFilter" onchange="filterFiles()">
+              <option value="">All Dates</option>
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
+            </select>
+            <select id="backupTypeFilter" onchange="filterFiles()">
+              <option value="">All Types</option>
+              <option value="system">System Backup</option>
+              <option value="user">User Files</option>
+              <option value="database">Database</option>
+              <option value="full">Full Backup</option>
+            </select>
+          </div>
+
+          <!-- Backup Files List -->
+          <div class="files-list">
+            <div class="file-item">
+              <div class="file-icon">📁</div>
+              <div class="file-content">
+                <div class="file-title">System Backup - Today 02:00 AM</div>
+                <div class="file-desc">Full system backup including OS, applications, and settings</div>
+                <div class="file-meta">
+                  <span>Size: <strong>45.2 GB</strong></span>
+                  <span>Files: <strong>12,487</strong></span>
+                  <span>Date: <strong>Today, 02:15 AM</strong></span>
+                </div>
+              </div>
+              <div class="file-actions">
+                <button class="btn btn-primary" onclick="browseBackup('system-today')">📂 Browse</button>
+                <button class="btn btn-outline" onclick="restoreBackup('system-today')">🔄 Restore All</button>
+              </div>
+            </div>
+
+            <div class="file-item">
+              <div class="file-icon">💾</div>
+              <div class="file-content">
+                <div class="file-title">User Documents - Yesterday</div>
+                <div class="file-desc">User files and documents backup</div>
+                <div class="file-meta">
+                  <span>Size: <strong>12.7 GB</strong></span>
+                  <span>Files: <strong>8,234</strong></span>
+                  <span>Date: <strong>Yesterday, 18:00</strong></span>
+                </div>
+              </div>
+              <div class="file-actions">
+                <button class="btn btn-primary" onclick="browseBackup('user-yesterday')">📂 Browse</button>
+                <button class="btn btn-outline" onclick="restoreBackup('user-yesterday')">🔄 Restore All</button>
+              </div>
+            </div>
+
+            <div class="file-item">
+              <div class="file-icon">🗄️</div>
+              <div class="file-content">
+                <div class="file-title">Database Backup - Last Sunday</div>
+                <div class="file-desc">MySQL database with transaction logs</div>
+                <div class="file-meta">
+                  <span>Size: <strong>8.3 GB</strong></span>
+                  <span>Files: <strong>156</strong></span>
+                  <span>Date: <strong>Last Sunday, 03:00 AM</strong></span>
+                </div>
+              </div>
+              <div class="file-actions">
+                <button class="btn btn-primary" onclick="browseBackup('database-sunday')">📂 Browse</button>
+                <button class="btn btn-outline" onclick="restoreBackup('database-sunday')">🔄 Restore All</button>
+              </div>
+            </div>
+
+            <div class="file-item">
+              <div class="file-icon">📸</div>
+              <div class="file-content">
+                <div class="file-title">Weekly Archive - Last Week</div>
+                <div class="file-desc">Weekly compressed archive of all backups</div>
+                <div class="file-meta">
+                  <span>Size: <strong>156.8 GB</strong></span>
+                  <span>Files: <strong>Compressed</strong></span>
+                  <span>Date: <strong>Last Monday</strong></span>
+                </div>
+              </div>
+              <div class="file-actions">
+                <button class="btn btn-primary" onclick="browseBackup('weekly-archive')">📂 Browse</button>
+                <button class="btn btn-outline" onclick="restoreBackup('weekly-archive')">🔄 Restore All</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Recovery Actions -->
+        <div class="quick-actions">
+          <div class="action-btn" onclick="quickRecovery()">
+            <i>🚀</i>
+            <span>Quick Recovery</span>
+          </div>
+          <div class="action-btn" onclick="browseAllBackups()">
+            <i>📂</i>
+            <span>Browse All</span>
+          </div>
+          <div class="action-btn" onclick="pointInTimeRecovery()">
+            <i>⏰</i>
+            <span>Point-in-Time</span>
+          </div>
+          <div class="action-btn" onclick="recoverySettings()">
+            <i>⚙️</i>
+            <span>Recovery Settings</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Recovery Specific Styles */
+    .files-list {
+      margin-top: 20px;
+    }
+
+    .file-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .file-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 20px rgba(76, 201, 240, 0.3);
+      border-color: var(--accent-blue);
+    }
+
+    .file-icon {
+      font-size: 32px;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .file-content {
+      flex: 1;
+    }
+
+    .file-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 5px;
+    }
+
+    .file-desc {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .file-meta {
+      display: flex;
+      gap: 20px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .file-meta span strong {
+      color: var(--text-light);
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 10px;
+    }
+  </style>
+<script>
+/* ================================
+   DASHBOARD INTERACTIVITY
+   ================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Make the Backup System title clickable
+    const backupTitle = document.querySelector('h2');
+    if (backupTitle && backupTitle.textContent.includes('Backup System')) {
+        backupTitle.style.cursor = 'pointer';
+        backupTitle.classList.add('clickable-title');
+        
+        backupTitle.addEventListener('click', function() {
+            window.location.href = '/users/dashboard';
+        });
+        
+        // Add hover effects
+        backupTitle.addEventListener('mouseenter', function() {
+            this.style.textShadow = '0 0 20px #4cc9f0, 0 0 30px #4cc9f0';
+            this.style.transform = 'scale(1.02)';
+        });
+        
+        backupTitle.addEventListener('mouseleave', function() {
+            this.style.textShadow = '0 0 15px #4cc9f0aa';
+            this.style.transform = 'scale(1)';
+        });
+    }
+
+    // Sidebar toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('hidden');
+            menuToggle.classList.toggle('shift-left');
+            
+            // Update toggle button text
+            const isHidden = sidebar.classList.contains('hidden');
+            menuToggle.innerHTML = isHidden ? 
+                '☰' : 
+                '✕';
+        });
+    }
+
+    // Product search and filter functionality
+    const searchInput = document.querySelector('input[type="text"]');
+    const categoryFilter = document.querySelector('select');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    if (searchInput && categoryFilter && productCards.length > 0) {
+        function filterProducts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value.toLowerCase();
+            
+            productCards.forEach(card => {
+                const productName = card.querySelector('h3').textContent.toLowerCase();
+                const productDesc = card.querySelector('.desc').textContent.toLowerCase();
+                const productCategory = card.querySelector('.category-text').textContent.toLowerCase();
+                
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productDesc.includes(searchTerm);
+                const matchesCategory = selectedCategory === '' || 
+                                      productCategory.includes(selectedCategory);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+        
+        searchInput.addEventListener('input', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
+});
+</script>
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Recovery Functions
+    function filterFiles() {
+      const searchTerm = document.getElementById('searchFiles').value.toLowerCase();
+      const dateFilter = document.getElementById('backupDateFilter').value;
+      const typeFilter = document.getElementById('backupTypeFilter').value;
+      
+      const fileItems = document.querySelectorAll('.file-item');
+      
+      fileItems.forEach(file => {
+        const title = file.querySelector('.file-title').textContent.toLowerCase();
+        const desc = file.querySelector('.file-desc').textContent.toLowerCase();
+        
+        let show = true;
+        
+        if (searchTerm && !title.includes(searchTerm) && !desc.includes(searchTerm)) {
+          show = false;
+        }
+        
+        file.style.display = show ? 'flex' : 'none';
+      });
+    }
+
+    function browseBackup(backupId) {
+      alert(`Browsing backup: ${backupId}`);
+      // In real implementation, this would open file browser for the backup
+    }
+
+    function restoreBackup(backupId) {
+      if (confirm(`Restore entire backup: ${backupId}?`)) {
+        alert(`Starting restore process for: ${backupId}`);
+        // In real implementation, this would start restore process
+      }
+    }
+
+    function searchBackups() {
+      alert('Opening advanced search...');
+    }
+
+    function showRecoveryHistory() {
+      alert('Showing recovery history...');
+    }
+
+    function quickRecovery() {
+      alert('Opening quick recovery wizard...');
+    }
+
+    function browseAllBackups() {
+      alert('Browsing all available backups...');
+    }
+
+    function pointInTimeRecovery() {
+      alert('Opening point-in-time recovery...');
+    }
+
+    function recoverySettings() {
+      alert('Opening recovery settings...');
+    }
+
+    // Initialize active state for current page
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentLink = document.querySelector('a[href="/users/recovery"]');
+      if (currentLink) {
+        currentLink.style.background = 'rgba(76, 201, 240, 0.2)';
+        currentLink.style.borderColor = 'var(--accent-blue)';
+      }
+    });
+  </script>
+
+</body>
+</html>

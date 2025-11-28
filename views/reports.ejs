@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Reports - Backup System</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+      <h2>Backup System</h2>
+
+      <a href="/users/profile">👤 Profile</a>
+      <a href="/users/jobs">🔄 Backup Jobs</a>
+      <a href="/users/recovery">📁 File Recovery</a>
+      <a href="/users/reports" class="active">📊 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users">👥 Manage Users</a>
+        <a href="/users/storage">💾 Storage Management</a>
+        <a href="/users/logs">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      <div class="container">
+                    <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <h1>📊 Reports & Analytics</h1>
+        <p class="lead">Comprehensive backup performance and system metrics</p>
+
+        <!-- Reports Overview Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>📈</i>
+              <h3>Success Rate</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                95.8%
+              </div>
+              <div class="status-details">
+                <span>This Month</span>
+                <span>+2.1% ↑</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>💾</i>
+              <h3>Storage Used</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-blue);">
+                1.2TB
+              </div>
+              <div class="status-details">
+                <span>of 2.0TB</span>
+                <span>60% Full</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>⏱️</i>
+              <h3>Avg Backup Time</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-purple);">
+                23m
+              </div>
+              <div class="status-details">
+                <span>Per Job</span>
+                <span>-5m ↓</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>💰</i>
+              <h3>Cost Savings</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                $2.4K
+              </div>
+              <div class="status-details">
+                <span>This Year</span>
+                <span>vs Cloud</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>Backup Performance Trends</h3>
+            <div>
+              <button class="btn btn-outline" onclick="changeTimeRange('week')">1 Week</button>
+              <button class="btn btn-outline" onclick="changeTimeRange('month')">1 Month</button>
+              <button class="btn btn-primary" onclick="changeTimeRange('quarter')">3 Months</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Reports Grid -->
+        <div class="content-grid">
+          <div class="content-card">
+            <h3>📋 Available Reports</h3>
+            <ul class="content-list">
+              <li onclick="generateReport('success-rates')">
+                <span>Backup Success Rates</span>
+                <button class="btn btn-outline btn-sm">Generate</button>
+              </li>
+              <li onclick="generateReport('storage-usage')">
+                <span>Storage Utilization</span>
+                <button class="btn btn-outline btn-sm">Generate</button>
+              </li>
+              <li onclick="generateReport('performance')">
+                <span>Performance Metrics</span>
+                <button class="btn btn-outline btn-sm">Generate</button>
+              </li>
+              <li onclick="generateReport('error-analysis')">
+                <span>Error Analysis</span>
+                <button class="btn btn-outline btn-sm">Generate</button>
+              </li>
+              <li onclick="generateReport('user-activity')">
+                <span>User Activity</span>
+                <button class="btn btn-outline btn-sm">Generate</button>
+              </li>
+              <li onclick="generateReport('cost-analysis')">
+                <span>Cost Analysis</span>
+                <button class="btn btn-outline btn-sm">Generate</button>
+              </li>
+            </ul>
+          </div>
+
+          <div class="content-card">
+            <h3>⚡ Quick Reports</h3>
+            <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" onclick="generateDailyReport()">
+              📅 Daily Summary
+            </button>
+            <button class="btn btn-outline" style="width: 100%; margin-bottom: 10px;" onclick="generateWeeklyReport()">
+              📊 Weekly Report
+            </button>
+            <button class="btn btn-outline" style="width: 100%; margin-bottom: 10px;" onclick="generateMonthlyReport()">
+              📈 Monthly Analytics
+            </button>
+            <button class="btn btn-outline" style="width: 100%;" onclick="openCustomReport()">
+              🛠️ Custom Report
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Reports -->
+        <div class="alerts-section">
+          <div class="alerts-header">
+            <h3>📄 Recent Reports</h3>
+            <button class="btn btn-outline" onclick="viewAllReports()">View All</button>
+          </div>
+          
+          <div class="alert-item low">
+            <div class="alert-icon">📊</div>
+            <div class="alert-content">
+              <div class="alert-title">Daily Summary Report</div>
+              <div class="alert-desc">Backup success rate: 96.2%, Storage used: 1.18TB</div>
+              <div class="alert-time">Generated: Today, 08:00 AM</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-primary" onclick="downloadReport('daily-summary')">📥 Download</button>
+              <button class="btn btn-outline" onclick="viewReport('daily-summary')">👁️ View</button>
+            </div>
+          </div>
+          
+          <div class="alert-item low">
+            <div class="alert-icon">📈</div>
+            <div class="alert-content">
+              <div class="alert-title">Weekly Performance Report</div>
+              <div class="alert-desc">Average backup time: 25m, Cost savings: $480</div>
+              <div class="alert-time">Generated: Yesterday, 09:00 AM</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-primary" onclick="downloadReport('weekly-performance')">📥 Download</button>
+              <button class="btn btn-outline" onclick="viewReport('weekly-performance')">👁️ View</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .content-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .content-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    }
+
+    .content-card h3 {
+      margin-bottom: 15px;
+      color: var(--accent-blue);
+      text-shadow: 0 0 10px var(--accent-blue);
+    }
+
+    .content-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .content-list li {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .content-list li:hover {
+      background: rgba(255,255,255,0.05);
+      transform: translateX(5px);
+    }
+
+    .content-list li:last-child {
+      border-bottom: none;
+    }
+  </style>
+<script>
+/* ================================
+   DASHBOARD INTERACTIVITY
+   ================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Make the Backup System title clickable
+    const backupTitle = document.querySelector('h2');
+    if (backupTitle && backupTitle.textContent.includes('Backup System')) {
+        backupTitle.style.cursor = 'pointer';
+        backupTitle.classList.add('clickable-title');
+        
+        backupTitle.addEventListener('click', function() {
+            window.location.href = '/users/dashboard';
+        });
+        
+        // Add hover effects
+        backupTitle.addEventListener('mouseenter', function() {
+            this.style.textShadow = '0 0 20px #4cc9f0, 0 0 30px #4cc9f0';
+            this.style.transform = 'scale(1.02)';
+        });
+        
+        backupTitle.addEventListener('mouseleave', function() {
+            this.style.textShadow = '0 0 15px #4cc9f0aa';
+            this.style.transform = 'scale(1)';
+        });
+    }
+
+    // Sidebar toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('hidden');
+            menuToggle.classList.toggle('shift-left');
+            
+            // Update toggle button text
+            const isHidden = sidebar.classList.contains('hidden');
+            menuToggle.innerHTML = isHidden ? 
+                '☰' : 
+                '✕';
+        });
+    }
+
+    // Product search and filter functionality
+    const searchInput = document.querySelector('input[type="text"]');
+    const categoryFilter = document.querySelector('select');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    if (searchInput && categoryFilter && productCards.length > 0) {
+        function filterProducts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value.toLowerCase();
+            
+            productCards.forEach(card => {
+                const productName = card.querySelector('h3').textContent.toLowerCase();
+                const productDesc = card.querySelector('.desc').textContent.toLowerCase();
+                const productCategory = card.querySelector('.category-text').textContent.toLowerCase();
+                
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productDesc.includes(searchTerm);
+                const matchesCategory = selectedCategory === '' || 
+                                      productCategory.includes(selectedCategory);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+        
+        searchInput.addEventListener('input', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
+});
+</script>
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Initialize Chart
+    document.addEventListener('DOMContentLoaded', function() {
+      const ctx = document.getElementById('performanceChart').getContext('2d');
+      const performanceChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5', 'Week 6', 'Week 7', 'Week 8', 'Week 9', 'Week 10', 'Week 11', 'Week 12'],
+          datasets: [
+            {
+              label: 'Success Rate %',
+              data: [92, 93, 94, 95, 96, 95, 96, 97, 96, 95, 96, 97],
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Storage Used (TB)',
+              data: [0.8, 0.9, 1.0, 1.1, 1.15, 1.18, 1.2, 1.22, 1.25, 1.23, 1.2, 1.22],
+              borderColor: '#4cc9f0',
+              backgroundColor: 'rgba(76, 201, 240, 0.1)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              text: '3-Month Performance Trends',
+              font: {
+                size: 16,
+                weight: 'bold'
+              },
+              color: '#00FFFF',
+              padding: 20
+            },
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#00FFFF',
+                font: {
+                  size: 14,
+                  weight: '500'
+                },
+                padding: 15
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              ticks: {
+                color: '#9ca3af',
+                font: {
+                  size: 12,
+                  weight: '400'
+                }
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            },
+            x: {
+              ticks: {
+                color: '#9ca3af',
+                font: {
+                  size: 12,
+                  weight: '400'
+                }
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)'
+              }
+            }
+          }
+        }
+      });
+    });
+
+    // Reports Functions
+    function changeTimeRange(range) {
+      alert(`Changing time range to: ${range}`);
+      // In real implementation, this would update the chart data
+    }
+
+    function generateReport(reportType) {
+      alert(`Generating report: ${reportType}`);
+      // In real implementation, this would generate the specific report
+    }
+
+    function generateDailyReport() {
+      alert('Generating daily summary report...');
+    }
+
+    function generateWeeklyReport() {
+      alert('Generating weekly report...');
+    }
+
+    function generateMonthlyReport() {
+      alert('Generating monthly analytics report...');
+    }
+
+    function openCustomReport() {
+      alert('Opening custom report builder...');
+    }
+
+    function downloadReport(reportId) {
+      alert(`Downloading report: ${reportId}`);
+    }
+
+    function viewReport(reportId) {
+      alert(`Viewing report: ${reportId}`);
+    }
+
+    function viewAllReports() {
+      alert('Showing all generated reports...');
+    }
+
+    // Initialize active state for current page
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentLink = document.querySelector('a[href="/users/reports"]');
+      if (currentLink) {
+        currentLink.style.background = 'rgba(76, 201, 240, 0.2)';
+        currentLink.style.borderColor = 'var(--accent-blue)';
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>User Dashboard</title>
+  <title>Backup System - Admin Dashboard</title>
   <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </head>
 
@@ -13,16 +14,19 @@
 
     <!-- Sidebar Menu -->
     <div class="sidebar" id="sidebar">
-      <h2>Dashboard</h2>
+      <h2>Backup System</h2>
 
       <a href="/users/profile">👤 Profile</a>
-      <a href="/users/orders/history">🛒 My Orders</a>
+      <a href="/users/jobs">🔄 Backup Jobs</a>
+      <a href="/users/recovery">📁 File Recovery</a>
+      <a href="/users/reports">📊 Reports</a>
 
       <% if (currentUser && currentUser.role === "admin") { %>
         <h3>Admin Tools</h3>
-        <a href="/users/admin/products/add">➕ Add Product</a>
-        <a href="/users/admin/products">📦 Manage Products</a>
-        <a href="/users/admin/users">👥 Manage Users</a>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users">👥 Manage Users</a>
+        <a href="/users/storage">💾 Storage Management</a>
+        <a href="/users/logs">📋 System Logs</a>
       <% } %>
 
       <a href="/users/logout">🚪 Logout</a>
@@ -34,110 +38,171 @@
     <!-- Main Content Area -->
     <div class="main-content" id="mainContent">
       <div class="container">
-        <h1>Welcome, <%= currentUser ? currentUser.firstName : 'Guest' %> 👋</h1>
-        <p class="lead">Browse available products below</p>
+        <h1>Welcome, <%= currentUser ? currentUser.firstName : 'Admin' %> 👋</h1>
+        <p class="lead">Backup System Dashboard - Monitor and manage your backup operations</p>
 
-        <!-- Filter Bar -->
-        <div class="filter-bar">
-          <input 
-            type="text" 
-            id="searchInput" 
-            placeholder="Search product name..."
-          />
-
-          <select id="categoryFilter">
-            <option value="">All Categories</option>
-            <% 
-              const categories = [...new Set(products.map(p => p.category || "General"))];
-              categories.forEach(c => { 
-            %>
-              <option value="<%= c %>"><%= c %></option>
-            <% }) %>
-          </select>
-
-          <select id="statusFilter">
-            <option value="">All Status</option>
-            <option value="available">Available</option>
-            <option value="unavailable">Unavailable</option>
-            <option value="maintenance">Maintenance</option>
-          </select>
-        </div>
-
-        <!-- Product Grid -->
-        <div class="product-grid">
-          <% if (products && products.length > 0) { %>
-            <% products.forEach(p => { %>
-              <div class="product-card">
-                <img 
-                  src="<%= 
-                    (p.images && p.images[0]) 
-                      ? p.images[0] 
-                      : (p.imageUrl ? p.imageUrl : '/placeholder.png') 
-                  %>" 
-                  alt="product image" 
-                />
-
-                <div class="product-meta">
-                  <div>
-                    <span class="category-text"><%= p.category || 'General' %></span>
-                  </div>
-                  <div>
-                    <span class="price">₱<%= (p.price || 0).toFixed(2) %></span>
-                  </div>
+        <!-- Dashboard Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>❤️</i>
+              <h3>System Health</h3>
+            </div>
+            <div class="stat-content">
+              <div class="progress-bar">
+                <div class="progress-fill health"></div>
+              </div>
+              <div class="status-details">
+                <span>80% Good</span>
+                <span>Optimal</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>✅</i>
+              <h3>Backup Status</h3>
+            </div>
+            <div class="stat-content">
+              <div class="progress-bar">
+                <div class="progress-fill backup"></div>
+              </div>
+              <div class="status-details">
+                <div class="status-success">
+                  <i>●</i>
+                  <span>95% Success</span>
                 </div>
-
-                <h3><%= p.name %></h3>
-                <p class="desc">
-                  <%= p.description ? (p.description.length > 100 ? p.description.substring(0,100) + '…' : p.description) : 'No description available' %>
-                </p>
-
-                <div class="stock-info">
-                  <div>
-                    Stock: <strong><%= typeof p.stock === 'number' ? p.stock : '—' %></strong>
-                  </div>
-                  <div>
-                    <% if (p.status) { %>
-                      <span class="status-badge 
-                        <% if (p.status === 'available') { %> status-available 
-                        <% } else if (p.status === 'unavailable') { %> status-unavailable 
-                        <% } else if (p.status === 'maintenance') { %> status-maintenance 
-                        <% } %>">
-                        <%= p.status %>
-                      </span>
-                    <% } %>
-                  </div>
+                <div class="status-failed">
+                  <i>●</i>
+                  <span>2% Failed</span>
                 </div>
-
-                <div class="product-actions">
-                  <a class="btn btn-primary" href="/products/view/<%= p._id %>">🔍 View</a>
-
-                  <% if (currentUser && (currentUser.role === 'customer' || currentUser.role === 'user')) { %>
-                    <% if (p.stock && p.stock > 0 && p.status === 'available') { %>
-                      <a class="btn btn-success" href="/cart/add/<%= p._id %>">🛒 Add to Cart</a>
-                    <% } else { %>
-                      <span class="btn btn-disabled">Out of stock</span>
-                    <% } %>
-                  <% } %>
-
-                  <% if (currentUser && currentUser.role === 'admin') { %>
-                    <a class="btn btn-secondary" href="/users/admin/products/edit/<%= p._id %>">✏ Edit</a>
-                    <a class="btn btn-danger" href="/users/admin/products/delete/<%= p._id %>">🗑 Delete</a>
-                  <% } %>
+                <div class="status-running">
+                  <i>●</i>
+                  <span>3% Running</span>
                 </div>
               </div>
-            <% }) %>
-          <% } else { %>
-            <div class="empty-state">
-              <p>No products available.</p>
-              <a href="/users/admin/products/add" class="btn btn-primary">➕ Add First Product</a>
             </div>
-          <% } %>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>💾</i>
+              <h3>Storage</h3>
+            </div>
+            <div class="stat-content">
+              <div class="progress-bar">
+                <div class="progress-fill storage"></div>
+              </div>
+              <div class="status-details">
+                <span>1.2TB / 2TB</span>
+                <span>60% Full</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>⚡</i>
+              <h3>Quick Stats</h3>
+            </div>
+            <div class="stat-content">
+              <div style="margin-bottom: 10px;">
+                <i>📁</i>
+                <span><strong>1,247 Files</strong> Today</span>
+              </div>
+              <div>
+                <i>⏰</i>
+                <span><strong>8 Backup Jobs</strong> Active</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Section -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>Backup Activity</h3>
+            <div>
+              <button class="btn btn-outline" onclick="changeChartRange('week')">Last 7 Days</button>
+              <button class="btn btn-primary" onclick="changeChartRange('month')">Last 30 Days</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="backupChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div class="alerts-section">
+          <div class="alerts-header">
+            <h3>Recent Alerts</h3>
+            <button class="btn btn-outline" onclick="viewAllAlerts()">View All</button>
+          </div>
+          
+          <div class="alert-item high">
+            <div class="alert-icon">⚠️</div>
+            <div class="alert-content">
+              <div class="alert-title">Backup failed for Lab-PC-23</div>
+              <div class="alert-desc">Disk write error - backup process interrupted</div>
+              <div class="alert-time">2 hours ago</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-primary" onclick="retryBackup('Lab-PC-23')">Retry</button>
+              <button class="btn btn-outline" onclick="viewAlertDetails('alert1')">View Details</button>
+            </div>
+          </div>
+          
+          <div class="alert-item medium">
+            <div class="alert-icon">💾</div>
+            <div class="alert-content">
+              <div class="alert-title">Storage at 85% capacity</div>
+              <div class="alert-desc">Consider cleaning up old backups or expanding storage</div>
+              <div class="alert-time">5 hours ago</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-primary" onclick="manageStorage()">Manage Storage</button>
+            </div>
+          </div>
+          
+          <div class="alert-item low">
+            <div class="alert-icon">✅</div>
+            <div class="alert-content">
+              <div class="alert-title">Successful system backup completed</div>
+              <div class="alert-desc">All critical systems backed up successfully</div>
+              <div class="alert-time">Yesterday</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-outline" onclick="viewReport()">View Report</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <div class="action-btn" onclick="runBackup()">
+            <i>▶️</i>
+            <span>Run Backup Now</span>
+          </div>
+          <div class="action-btn" onclick="viewLogs()">
+            <i>📋</i>
+            <span>View All Logs</span>
+          </div>
+          <div class="action-btn" onclick="openSettings()">
+            <i>⚙️</i>
+            <span>System Settings</span>
+          </div>
+          <div class="action-btn" onclick="manageUsers()">
+            <i>👥</i>
+            <span>User Management</span>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <script>
+<script>
+    // Menu toggle functionality
     const sidebar = document.getElementById('sidebar');
     const menuToggle = document.getElementById('menuToggle');
 
@@ -157,36 +222,164 @@
     menuToggle.addEventListener('click', toggleMenu);
     updateTogglePosition();
 
-    // Filter functionality
-    const searchInput = document.getElementById("searchInput");
-    const categoryFilter = document.getElementById("categoryFilter");
-    const statusFilter = document.getElementById("statusFilter");
-    const cards = document.querySelectorAll(".product-card");
-
-    function applyFilters() {
-      const search = searchInput.value.toLowerCase();
-      const category = categoryFilter.value;
-      const status = statusFilter.value.toLowerCase();
-
-      cards.forEach(card => {
-        const name = card.querySelector("h3").innerText.toLowerCase();
-        const cat = card.querySelector(".category-text").innerText.trim();
-        const stat = card.querySelector(".status-badge")?.innerText.trim().toLowerCase();
-
-        let match = true;
-
-        if (search && !name.includes(search)) match = false;
-        if (category && category !== cat) match = false;
-        if (status && status !== stat) match = false;
-
-        card.style.display = match ? "" : "none";
+    // Initialize Chart
+    document.addEventListener('DOMContentLoaded', function() {
+      const ctx = document.getElementById('backupChart').getContext('2d');
+      const backupChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Jan 1', 'Jan 2', 'Jan 3', 'Jan 4', 'Jan 5', 'Jan 6', 'Jan 7'],
+          datasets: [
+            {
+              label: 'Successful Backups',
+              data: [92, 94, 96, 95, 97, 95, 98],
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Failed Backups',
+              data: [8, 6, 4, 5, 3, 5, 2],
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              text: 'Daily Success Rate: 92%',
+              font: {
+                size: 16,
+                weight: 'bold'
+              },
+              color: '#00FFFF', // Light gray
+              padding: 20
+            },
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#00FFFF', // Light gray
+                font: {
+                  size: 14,
+                  weight: '500'
+                },
+                padding: 15
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
+              titleColor: '#6b7280',
+              bodyColor: '#9ca3af',
+              borderColor: '#e5e7eb',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function(value) {
+                  return value + '%';
+                },
+                color: '#9ca3af', // Lighter gray
+                font: {
+                  size: 12,
+                  weight: '400'
+                }
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)' // Very light grid
+              }
+            },
+            x: {
+              ticks: {
+                color: '#9ca3af', // Lighter gray
+                font: {
+                  size: 12,
+                  weight: '400'
+                }
+              },
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)' // Very light grid
+              }
+            }
+          }
+        }
       });
+      
+      window.backupChart = backupChart;
+    });
+
+    // Backup System Functions
+    function changeChartRange(range) {
+      alert(`Changing chart to show ${range} data`);
     }
 
-    searchInput.addEventListener("input", applyFilters);
-    categoryFilter.addEventListener("change", applyFilters);
-    statusFilter.addEventListener("change", applyFilters);
-  </script>
+    function runBackup() {
+      alert('Backup process started! This may take several minutes.');
+    }
+
+    function viewLogs() {
+      // Navigate to System Logs page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('system-logs-page').classList.add('active');
+    }
+
+    function openSettings() {
+      // Navigate to System Settings page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('system-settings-page').classList.add('active');
+    }
+
+    function manageUsers() {
+      // Navigate to Manage Users page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('manage-users-page').classList.add('active');
+    }
+
+    function retryBackup(device) {
+      alert(`Retrying backup for ${device}...`);
+    }
+
+    function viewAlertDetails(alertId) {
+      alert(`Showing details for alert: ${alertId}`);
+    }
+
+    function manageStorage() {
+      // Navigate to Storage Management page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('storage-management-page').classList.add('active');
+    }
+
+    function viewReport() {
+      // Navigate to Reports page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('reports-page').classList.add('active');
+    }
+
+    function viewAllAlerts() {
+      alert('Showing all system alerts...');
+    }
+</script>
+
 
 </body>
 </html>

@@ -824,6 +824,96 @@ router.post("/admin/qr-codes/save-details", requireLogin, async (req, res) => {
   }
 });
 
+// =======================================================================
+//  BACKUP SYSTEM ROUTES
+// =======================================================================
+
+// =======================================================================
+//  BACKUP JOBS PAGE
+// =======================================================================
+router.get("/jobs", requireLogin, (req, res) => {
+  res.render("jobs", { 
+    title: "Backup Jobs",
+    currentUser: req.session.user 
+  });
+});
+
+// =======================================================================
+//  FILE RECOVERY PAGE
+// =======================================================================
+router.get("/recovery", requireLogin, (req, res) => {
+  res.render("recovery", { 
+    title: "File Recovery",
+    currentUser: req.session.user 
+  });
+});
+
+// =======================================================================
+//  REPORTS PAGE
+// =======================================================================
+router.get("/reports", requireLogin, (req, res) => {
+  res.render("reports", { 
+    title: "Reports & Analytics",
+    currentUser: req.session.user 
+  });
+});
+
+// =======================================================================
+//  SYSTEM SETTINGS PAGE (Admin only)
+// =======================================================================
+router.get("/settings", requireLogin, (req, res) => {
+  if (req.session.user.role !== "admin") {
+    return res.status(403).send("Access denied.");
+  }
+  
+  res.render("settings", { 
+    title: "System Settings",
+    currentUser: req.session.user 
+  });
+});
+
+// =======================================================================
+//  MANAGE USERS PAGE (Admin only)
+// =======================================================================
+router.get("/users", requireLogin, (req, res) => {
+  if (req.session.user.role !== "admin") {
+    return res.status(403).send("Access denied.");
+  }
+  
+  res.render("users", { 
+    title: "Manage Users",
+    currentUser: req.session.user 
+  });
+});
+
+// =======================================================================
+//  STORAGE MANAGEMENT PAGE (Admin only)
+// =======================================================================
+router.get("/storage", requireLogin, (req, res) => {
+  if (req.session.user.role !== "admin") {
+    return res.status(403).send("Access denied.");
+  }
+  
+  res.render("storage", { 
+    title: "Storage Management",
+    currentUser: req.session.user 
+  });
+});
+
+// =======================================================================
+//  SYSTEM LOGS PAGE (Admin only)
+// =======================================================================
+router.get("/logs", requireLogin, (req, res) => {
+  if (req.session.user.role !== "admin") {
+    return res.status(403).send("Access denied.");
+  }
+  
+  res.render("logs", { 
+    title: "System Logs",
+    currentUser: req.session.user 
+  });
+});
+
 
 // =======================================================================
 //  LOGOUT

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Manage Users - Backup System</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+      <h2>Backup System</h2>
+
+      <a href="/users/profile">👤 Profile</a>
+      <a href="/users/jobs">🔄 Backup Jobs</a>
+      <a href="/users/recovery">📁 File Recovery</a>
+      <a href="/users/reports">📊 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users" class="active">👥 Manage Users</a>
+        <a href="/users/storage">💾 Storage Management</a>
+        <a href="/users/logs">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      <div class="container">
+     <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <h1>👥 Manage Users</h1>
+        <p class="lead">Administrate user accounts, roles, and permissions</p>
+
+        <!-- Users Overview Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>👤</i>
+              <h3>Total Users</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                24
+              </div>
+              <div class="status-details">
+                <span>Registered</span>
+                <span>+3 this month</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>🛡️</i>
+              <h3>Active Sessions</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-blue);">
+                8
+              </div>
+              <div class="status-details">
+                <span>Online Now</span>
+                <span>Peak: 12</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>📊</i>
+              <h3>Admin Users</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-purple);">
+                3
+              </div>
+              <div class="status-details">
+                <span>Administrators</span>
+                <span>You included</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>⚠️</i>
+              <h3>Inactive Users</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--danger-red);">
+                2
+              </div>
+              <div class="status-details">
+                <span>30+ days</span>
+                <span>Needs review</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Users Management -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>User Accounts</h3>
+            <div>
+              <button class="btn btn-primary" onclick="addNewUser()">➕ Add User</button>
+              <button class="btn btn-outline" onclick="exportUsers()">📤 Export List</button>
+            </div>
+          </div>
+          
+          <!-- Users Filter -->
+          <div class="filter-bar">
+            <input 
+              type="text" 
+              id="searchUsers" 
+              placeholder="Search users..."
+              onkeyup="filterUsers()"
+            />
+            <select id="roleFilter" onchange="filterUsers()">
+              <option value="">All Roles</option>
+              <option value="admin">Administrator</option>
+              <option value="user">User</option>
+              <option value="operator">Operator</option>
+              <option value="viewer">Viewer</option>
+            </select>
+            <select id="statusFilter" onchange="filterUsers()">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
+
+          <!-- Users List -->
+          <div class="users-list">
+            <div class="user-item admin">
+              <div class="user-avatar">AJ</div>
+              <div class="user-content">
+                <div class="user-title">Admin User</div>
+                <div class="user-desc">System Administrator - Full access to all features</div>
+                <div class="user-meta">
+                  <span>Email: <strong>admin@backupsystem.com</strong></span>
+                  <span>Last Login: <strong>Today, 09:15 AM</strong></span>
+                  <span>Storage Used: <strong>45.2 GB</strong></span>
+                </div>
+              </div>
+              <div class="user-actions">
+                <span class="status-badge status-active">Administrator</span>
+                <button class="btn btn-outline btn-sm" onclick="editUser('admin-user')">✏️ Edit</button>
+                <button class="btn btn-outline btn-sm" onclick="viewUserLogs('admin-user')">📋 Logs</button>
+              </div>
+            </div>
+
+            <div class="user-item">
+              <div class="user-avatar">JD</div>
+              <div class="user-content">
+                <div class="user-title">John Doe</div>
+                <div class="user-desc">IT Department - Backup operator privileges</div>
+                <div class="user-meta">
+                  <span>Email: <strong>john.doe@company.com</strong></span>
+                  <span>Last Login: <strong>Today, 08:30 AM</strong></span>
+                  <span>Storage Used: <strong>12.7 GB</strong></span>
+                </div>
+              </div>
+              <div class="user-actions">
+                <span class="status-badge status-available">Operator</span>
+                <button class="btn btn-outline btn-sm" onclick="editUser('john-doe')">✏️ Edit</button>
+                <button class="btn btn-outline btn-sm" onclick="viewUserLogs('john-doe')">📋 Logs</button>
+              </div>
+            </div>
+
+            <div class="user-item">
+              <div class="user-avatar">JS</div>
+              <div class="user-content">
+                <div class="user-title">Jane Smith</div>
+                <div class="user-desc">Regular user - Basic backup and restore access</div>
+                <div class="user-meta">
+                  <span>Email: <strong>jane.smith@company.com</strong></span>
+                  <span>Last Login: <strong>Yesterday, 14:20</strong></span>
+                  <span>Storage Used: <strong>8.3 GB</strong></span>
+                </div>
+              </div>
+              <div class="user-actions">
+                <span class="status-badge status-available">User</span>
+                <button class="btn btn-outline btn-sm" onclick="editUser('jane-smith')">✏️ Edit</button>
+                <button class="btn btn-outline btn-sm" onclick="viewUserLogs('jane-smith')">📋 Logs</button>
+              </div>
+            </div>
+
+            <div class="user-item inactive">
+              <div class="user-avatar">RS</div>
+              <div class="user-content">
+                <div class="user-title">Robert Johnson</div>
+                <div class="user-desc">Viewer - Read-only access to reports</div>
+                <div class="user-meta">
+                  <span>Email: <strong>robert.j@company.com</strong></span>
+                  <span>Last Login: <strong>45 days ago</strong></span>
+                  <span>Storage Used: <strong>2.1 GB</strong></span>
+                </div>
+              </div>
+              <div class="user-actions">
+                <span class="status-badge status-paused">Inactive</span>
+                <button class="btn btn-outline btn-sm" onclick="editUser('robert-johnson')">✏️ Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteUser('robert-johnson')">🗑️ Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Management Actions -->
+        <div class="quick-actions">
+          <div class="action-btn" onclick="addNewUser()">
+            <i>👤</i>
+            <span>Add User</span>
+          </div>
+          <div class="action-btn" onclick="bulkUserActions()">
+            <i>👥</i>
+            <span>Bulk Actions</span>
+          </div>
+          <div class="action-btn" onclick="userPermissions()">
+            <i>🛡️</i>
+            <span>Permissions</span>
+          </div>
+          <div class="action-btn" onclick="auditLog()">
+            <i>📋</i>
+            <span>Audit Log</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .users-list {
+      margin-top: 20px;
+    }
+
+    .user-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .user-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 20px rgba(76, 201, 240, 0.3);
+      border-color: var(--accent-blue);
+    }
+
+    .user-item.admin {
+      border-left: 4px solid var(--accent-green);
+    }
+
+    .user-item.inactive {
+      border-left: 4px solid var(--danger-red);
+    }
+
+    .user-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: white;
+    }
+
+    .user-content {
+      flex: 1;
+    }
+
+    .user-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 5px;
+    }
+
+    .user-desc {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .user-meta {
+      display: flex;
+      gap: 20px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .user-meta span strong {
+      color: var(--text-light);
+    }
+
+    .user-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+  </style>
+
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Users Management Functions
+    function filterUsers() {
+      const searchTerm = document.getElementById('searchUsers').value.toLowerCase();
+      const roleFilter = document.getElementById('roleFilter').value;
+      const statusFilter = document.getElementById('statusFilter').value;
+      
+      const userItems = document.querySelectorAll('.user-item');
+      
+      userItems.forEach(user => {
+        const title = user.querySelector('.user-title').textContent.toLowerCase();
+        const desc = user.querySelector('.user-desc').textContent.toLowerCase();
+        const role = user.querySelector('.status-badge').textContent.toLowerCase();
+        const status = user.classList.contains('inactive') ? 'inactive' : 'active';
+        
+        let show = true;
+        
+        if (searchTerm && !title.includes(searchTerm) && !desc.includes(searchTerm)) {
+          show = false;
+        }
+        
+        if (roleFilter && !role.includes(roleFilter)) {
+          show = false;
+        }
+        
+        if (statusFilter && status !== statusFilter) {
+          show = false;
+        }
+        
+        user.style.display = show ? 'flex' : 'none';
+      });
+    }
+
+    function addNewUser() {
+      alert('Opening user creation form...');
+    }
+
+    function editUser(userId) {
+      alert(`Editing user: ${userId}`);
+    }
+
+    function viewUserLogs(userId) {
+      alert(`Viewing logs for user: ${userId}`);
+    }
+
+    function deleteUser(userId) {
+      if (confirm(`Are you sure you want to delete user: ${userId}?`)) {
+        alert(`Deleting user: ${userId}`);
+      }
+    }
+
+    function exportUsers() {
+      alert('Exporting users list...');
+    }
+
+    function bulkUserActions() {
+      alert('Opening bulk user actions...');
+    }
+
+    function userPermissions() {
+      alert('Managing user permissions...');
+    }
+
+    function auditLog() {
+      alert('Opening audit log...');
+    }
+
+    // Initialize active state for current page
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentLink = document.querySelector('a[href="/users/users"]');
+      if (currentLink) {
+        currentLink.style.background = 'rgba(76, 201, 240, 0.2)';
+        currentLink.style.borderColor = 'var(--accent-blue)';
+      }
+    });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>System Logs - Backup System</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+      <h2>Backup System</h2>
+
+      <a href="/users/profile">👤 Profile</a>
+      <a href="/users/jobs">🔄 Backup Jobs</a>
+      <a href="/users/recovery">📁 File Recovery</a>
+      <a href="/users/reports">📊 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users">👥 Manage Users</a>
+        <a href="/users/storage">💾 Storage Management</a>
+        <a href="/users/logs" class="active">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      <div class="container">
+                    <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <h1>📋 System Logs</h1>
+        <p class="lead">View system activity, backup operations, and audit trails</p>
+
+        <!-- Logs Overview Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>📄</i>
+              <h3>Total Logs</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                12.4K
+              </div>
+              <div class="status-details">
+                <span>Entries</span>
+                <span>Today: 247</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>⚠️</i>
+              <h3>Errors</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--danger-red);">
+                8
+              </div>
+              <div class="status-details">
+                <span>Last 24h</span>
+                <span>-67% ↓</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>👤</i>
+              <h3>User Activities</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-blue);">
+                45
+              </div>
+              <div class="status-details">
+                <span>Today</span>
+                <span>Active Users</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>🛡️</i>
+              <h3>Security Events</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-purple);">
+                2
+              </div>
+              <div class="status-details">
+                <span>This Week</span>
+                <span>All Clear</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logs Management -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>System Activity Logs</h3>
+            <div>
+              <button class="btn btn-primary" onclick="refreshLogs()">🔄 Refresh</button>
+              <button class="btn btn-outline" onclick="exportLogs()">📤 Export</button>
+            </div>
+          </div>
+          
+          <!-- Logs Filter -->
+          <div class="filter-bar">
+            <input 
+              type="text" 
+              id="searchLogs" 
+              placeholder="Search logs..."
+              onkeyup="filterLogs()"
+            />
+            <select id="logLevelFilter" onchange="filterLogs()">
+              <option value="">All Levels</option>
+              <option value="info">Info</option>
+              <option value="warning">Warning</option>
+              <option value="error">Error</option>
+              <option value="security">Security</option>
+            </select>
+            <select id="logTypeFilter" onchange="filterLogs()">
+              <option value="">All Types</option>
+              <option value="backup">Backup</option>
+              <option value="recovery">Recovery</option>
+              <option value="system">System</option>
+              <option value="user">User</option>
+            </select>
+          </div>
+
+          <!-- Logs List -->
+          <div class="logs-list">
+            <div class="log-item info">
+              <div class="log-icon">ℹ️</div>
+              <div class="log-content">
+                <div class="log-title">Backup completed successfully</div>
+                <div class="log-desc">Daily system backup completed - 45.2 GB, 12,487 files processed</div>
+                <div class="log-meta">
+                  <span>Type: <strong>Backup</strong></span>
+                  <span>User: <strong>System</strong></span>
+                  <span>Time: <strong>Today, 02:15 AM</strong></span>
+                </div>
+              </div>
+              <div class="log-actions">
+                <span class="status-badge status-available">Info</span>
+                <button class="btn btn-outline btn-sm" onclick="viewLogDetails('log-1')">👁️ View</button>
+              </div>
+            </div>
+
+            <div class="log-item warning">
+              <div class="log-icon">⚠️</div>
+              <div class="log-content">
+                <div class="log-title">Storage capacity warning</div>
+                <div class="log-desc">Storage usage reached 85% - consider cleanup or expansion</div>
+                <div class="log-meta">
+                  <span>Type: <strong>System</strong></span>
+                  <span>User: <strong>Monitor</strong></span>
+                  <span>Time: <strong>Today, 08:00 AM</strong></span>
+                </div>
+              </div>
+              <div class="log-actions">
+                <span class="status-badge status-paused">Warning</span>
+                <button class="btn btn-outline btn-sm" onclick="viewLogDetails('log-2')">👁️ View</button>
+              </div>
+            </div>
+
+            <div class="log-item error">
+              <div class="log-icon">❌</div>
+              <div class="log-content">
+                <div class="log-title">Backup job failed</div>
+                <div class="log-desc">Database backup failed - connection timeout after 3 retries</div>
+                <div class="log-meta">
+                  <span>Type: <strong>Backup</strong></span>
+                  <span>User: <strong>System</strong></span>
+                  <span>Time: <strong>Today, 03:30 AM</strong></span>
+                </div>
+              </div>
+              <div class="log-actions">
+                <span class="status-badge status-error">Error</span>
+                <button class="btn btn-outline btn-sm" onclick="viewLogDetails('log-3')">👁️ View</button>
+              </div>
+            </div>
+
+            <div class="log-item security">
+              <div class="log-icon">🛡️</div>
+              <div class="log-content">
+                <div class="log-title">User login successful</div>
+                <div class="log-desc">Admin user logged in from IP 192.168.1.100 - session started</div>
+                <div class="log-meta">
+                  <span>Type: <strong>Security</strong></span>
+                  <span>User: <strong>Admin</strong></span>
+                  <span>Time: <strong>Today, 09:15 AM</strong></span>
+                </div>
+              </div>
+              <div class="log-actions">
+                <span class="status-badge status-active">Security</span>
+                <button class="btn btn-outline btn-sm" onclick="viewLogDetails('log-4')">👁️ View</button>
+              </div>
+            </div>
+
+            <div class="log-item info">
+              <div class="log-icon">ℹ️</div>
+              <div class="log-content">
+                <div class="log-title">File recovery completed</div>
+                <div class="log-desc">User initiated file recovery - 156 files restored successfully</div>
+                <div class="log-meta">
+                  <span>Type: <strong>Recovery</strong></span>
+                  <span>User: <strong>John Doe</strong></span>
+                  <span>Time: <strong>Today, 10:30 AM</strong></span>
+                </div>
+              </div>
+              <div class="log-actions">
+                <span class="status-badge status-available">Info</span>
+                <button class="btn btn-outline btn-sm" onclick="viewLogDetails('log-5')">👁️ View</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log Management Actions -->
+        <div class="quick-actions">
+          <div class="action-btn" onclick="refreshLogs()">
+            <i>🔄</i>
+            <span>Refresh</span>
+          </div>
+          <div class="action-btn" onclick="exportLogs()">
+            <i>📤</i>
+            <span>Export</span>
+          </div>
+          <div class="action-btn" onclick="clearOldLogs()">
+            <i>🧹</i>
+            <span>Cleanup</span>
+          </div>
+          <div class="action-btn" onclick="logSettings()">
+            <i>⚙️</i>
+            <span>Settings</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .logs-list {
+      margin-top: 20px;
+    }
+
+    .log-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .log-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 20px rgba(76, 201, 240, 0.3);
+      border-color: var(--accent-blue);
+    }
+
+    .log-item.info {
+      border-left: 4px solid var(--accent-blue);
+    }
+
+    .log-item.warning {
+      border-left: 4px solid #f59e0b;
+    }
+
+    .log-item.error {
+      border-left: 4px solid var(--danger-red);
+    }
+
+    .log-item.security {
+      border-left: 4px solid var(--accent-green);
+    }
+
+    .log-icon {
+      font-size: 24px;
+      width: 50px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .log-content {
+      flex: 1;
+    }
+
+    .log-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 5px;
+    }
+
+    .log-desc {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .log-meta {
+      display: flex;
+      gap: 20px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .log-meta span strong {
+      color: var(--text-light);
+    }
+
+    .log-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+  </style>
+<script>
+/* ================================
+   DASHBOARD INTERACTIVITY
+   ================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Make the Backup System title clickable
+    const backupTitle = document.querySelector('h2');
+    if (backupTitle && backupTitle.textContent.includes('Backup System')) {
+        backupTitle.style.cursor = 'pointer';
+        backupTitle.classList.add('clickable-title');
+        
+        backupTitle.addEventListener('click', function() {
+            window.location.href = '/users/dashboard';
+        });
+        
+        // Add hover effects
+        backupTitle.addEventListener('mouseenter', function() {
+            this.style.textShadow = '0 0 20px #4cc9f0, 0 0 30px #4cc9f0';
+            this.style.transform = 'scale(1.02)';
+        });
+        
+        backupTitle.addEventListener('mouseleave', function() {
+            this.style.textShadow = '0 0 15px #4cc9f0aa';
+            this.style.transform = 'scale(1)';
+        });
+    }
+
+    // Sidebar toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('hidden');
+            menuToggle.classList.toggle('shift-left');
+            
+            // Update toggle button text
+            const isHidden = sidebar.classList.contains('hidden');
+            menuToggle.innerHTML = isHidden ? 
+                '☰' : 
+                '✕';
+        });
+    }
+
+    // Product search and filter functionality
+    const searchInput = document.querySelector('input[type="text"]');
+    const categoryFilter = document.querySelector('select');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    if (searchInput && categoryFilter && productCards.length > 0) {
+        function filterProducts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value.toLowerCase();
+            
+            productCards.forEach(card => {
+                const productName = card.querySelector('h3').textContent.toLowerCase();
+                const productDesc = card.querySelector('.desc').textContent.toLowerCase();
+                const productCategory = card.querySelector('.category-text').textContent.toLowerCase();
+                
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productDesc.includes(searchTerm);
+                const matchesCategory = selectedCategory === '' || 
+                                      productCategory.includes(selectedCategory);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+        
+        searchInput.addEventListener('input', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
+});
+</script>
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Logs Management Functions
+    function filterLogs() {
+      const searchTerm = document.getElementById('searchLogs').value.toLowerCase();
+      const levelFilter = document.getElementById('logLevelFilter').value;
+      const typeFilter = document.getElementById('logTypeFilter').value;
+      
+      const logItems = document.querySelectorAll('.log-item');
+      
+      logItems.forEach(log => {
+        const title = log.querySelector('.log-title').textContent.toLowerCase();
+        const desc = log.querySelector('.log-desc').textContent.toLowerCase();
+        const level = log.classList[1]; // info, warning, error, security
+        const type = log.querySelector('.log-meta span:first-child strong').textContent.toLowerCase();
+        
+        let show = true;
+        
+        if (searchTerm && !title.includes(searchTerm) && !desc.includes(searchTerm)) {
+          show = false;
+        }
+        
+        if (levelFilter && level !== levelFilter) {
+          show = false;
+        }
+        
+        if (typeFilter && !type.includes(typeFilter)) {
+          show = false;
+        }
+        
+        log.style.display = show ? 'flex' : 'none';
+      });
+    }
+
+    function refreshLogs() {
+      alert('Refreshing logs...');
+      // In real implementation, this would fetch latest logs
+    }
+
+    function exportLogs() {
+      alert('Exporting logs...');
+    }
+
+    function viewLogDetails(logId) {
+      alert(`Viewing log details: ${logId}`);
+    }
+
+    function clearOldLogs() {
+      if (confirm('Clear logs older than 30 days?')) {
+        alert('Clearing old logs...');
+      }
+    }
+
+    function logSettings() {
+      alert('Opening log settings...');
+    }
+
+    // Initialize active state for current page
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentLink = document.querySelector('a[href="/users/logs"]');
+      if (currentLink) {
+        currentLink.style.background = 'rgba(76, 201, 240, 0.2)';
+        currentLink.style.borderColor = 'var(--accent-blue)';
+      }
+    });
+  </script>
+
+</body>
+</html>

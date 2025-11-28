@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Backup Jobs - Backup System</title>
+  <link rel="stylesheet" href="/dashboard.css">
+</head>
+    <style>
+
+</style>
+<body>
+
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+        
+      <h2>Backup System</h2>
+
+      <a href="/users/profile">👤 Profile</a>
+      <a href="/users/jobs" class="active">🔄 Backup Jobs</a>
+      <a href="/users/recovery">📁 File Recovery</a>
+      <a href="/users/reports">📊 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users">👥 Manage Users</a>
+        <a href="/users/storage">💾 Storage Management</a>
+        <a href="/users/logs">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      <div class="container">
+            <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <h1>🔄 Backup Jobs</h1>
+        <p class="lead">Manage and monitor your backup schedules and operations</p>
+
+        <!-- Jobs Overview Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>⏰</i>
+              <h3>Active Jobs</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                8
+              </div>
+              <div class="status-details">
+                <span>Running Now</span>
+                <span>Total: 12</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>✅</i>
+              <h3>Success Rate</h3>
+            </div>
+            <div class="stat-content">
+              <div class="progress-bar">
+                <div class="progress-fill backup"></div>
+              </div>
+              <div class="status-details">
+                <span>95% Success</span>
+                <span>This Week</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>📊</i>
+              <h3>Completed Today</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-blue);">
+                24
+              </div>
+              <div class="status-details">
+                <span>Backups</span>
+                <span>On Schedule</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>⚠️</i>
+              <h3>Failed Jobs</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--danger-red);">
+                2
+              </div>
+              <div class="status-details">
+                <span>Needs Attention</span>
+                <span>Last 24h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jobs Management Section -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>Backup Jobs Management</h3>
+            <div>
+              <button class="btn btn-primary" onclick="createNewJob()">➕ Create New Job</button>
+              <button class="btn btn-outline" onclick="refreshJobs()">🔄 Refresh</button>
+            </div>
+          </div>
+          
+          <!-- Jobs Filter -->
+          <div class="filter-bar">
+            <input 
+              type="text" 
+              id="searchJobs" 
+              placeholder="Search jobs..."
+              onkeyup="filterJobs()"
+            />
+            <select id="statusFilter" onchange="filterJobs()">
+              <option value="">All Status</option>
+              <option value="active">Active</option>
+              <option value="paused">Paused</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+            </select>
+            <select id="typeFilter" onchange="filterJobs()">
+              <option value="">All Types</option>
+              <option value="full">Full Backup</option>
+              <option value="incremental">Incremental</option>
+              <option value="system">System Backup</option>
+              <option value="user">User Files</option>
+            </select>
+          </div>
+
+          <!-- Jobs List -->
+          <div class="jobs-list">
+            <div class="job-item active">
+              <div class="job-icon">🔄</div>
+              <div class="job-content">
+                <div class="job-title">Daily System Backup</div>
+                <div class="job-desc">Full system backup including OS and applications</div>
+                <div class="job-meta">
+                  <span>Type: <strong>Full Backup</strong></span>
+                  <span>Schedule: <strong>Daily 02:00 AM</strong></span>
+                  <span>Last Run: <strong>Today, 02:15 AM</strong></span>
+                </div>
+              </div>
+              <div class="job-actions">
+                <span class="status-badge status-active">Running</span>
+                <button class="btn btn-outline btn-sm" onclick="pauseJob('daily-system')">⏸️ Pause</button>
+                <button class="btn btn-outline btn-sm" onclick="viewJobDetails('daily-system')">📋 Details</button>
+              </div>
+            </div>
+
+            <div class="job-item">
+              <div class="job-icon">💾</div>
+              <div class="job-content">
+                <div class="job-title">User Files Backup</div>
+                <div class="job-desc">Incremental backup of user documents and files</div>
+                <div class="job-meta">
+                  <span>Type: <strong>Incremental</strong></span>
+                  <span>Schedule: <strong>Every 4 hours</strong></span>
+                  <span>Last Run: <strong>2 hours ago</strong></span>
+                </div>
+              </div>
+              <div class="job-actions">
+                <span class="status-badge status-active">Active</span>
+                <button class="btn btn-outline btn-sm" onclick="runJobNow('user-files')">▶️ Run Now</button>
+                <button class="btn btn-outline btn-sm" onclick="viewJobDetails('user-files')">📋 Details</button>
+              </div>
+            </div>
+
+            <div class="job-item">
+              <div class="job-icon">📊</div>
+              <div class="job-content">
+                <div class="job-title">Database Backup</div>
+                <div class="job-desc">MySQL database backup with transaction logs</div>
+                <div class="job-meta">
+                  <span>Type: <strong>System Backup</strong></span>
+                  <span>Schedule: <strong>Weekly (Sunday)</strong></span>
+                  <span>Last Run: <strong>Last Sunday</strong></span>
+                </div>
+              </div>
+              <div class="job-actions">
+                <span class="status-badge status-paused">Paused</span>
+                <button class="btn btn-primary btn-sm" onclick="resumeJob('database')">▶️ Resume</button>
+                <button class="btn btn-outline btn-sm" onclick="viewJobDetails('database')">📋 Details</button>
+              </div>
+            </div>
+
+            <div class="job-item failed">
+              <div class="job-icon">⚠️</div>
+              <div class="job-content">
+                <div class="job-title">Archive Backup</div>
+                <div class="job-desc">Monthly archive of old backup files</div>
+                <div class="job-meta">
+                  <span>Type: <strong>Full Backup</strong></span>
+                  <span>Schedule: <strong>Monthly 1st</strong></span>
+                  <span>Last Run: <strong>Failed - Yesterday</strong></span>
+                </div>
+              </div>
+              <div class="job-actions">
+                <span class="status-badge status-error">Failed</span>
+                <button class="btn btn-primary btn-sm" onclick="retryJob('archive')">🔄 Retry</button>
+                <button class="btn btn-outline btn-sm" onclick="viewJobDetails('archive')">📋 Details</button>
+              </div>
+            </div>
+
+            <div class="job-item completed">
+              <div class="job-icon">✅</div>
+              <div class="job-content">
+                <div class="job-title">Configuration Backup</div>
+                <div class="job-desc">System configuration and settings backup</div>
+                <div class="job-meta">
+                  <span>Type: <strong>System Backup</strong></span>
+                  <span>Schedule: <strong>On Change</strong></span>
+                  <span>Last Run: <strong>Completed - 5 min ago</strong></span>
+                </div>
+              </div>
+              <div class="job-actions">
+                <span class="status-badge status-available">Completed</span>
+                <button class="btn btn-outline btn-sm" onclick="viewJobDetails('config')">📋 Details</button>
+                <button class="btn btn-outline btn-sm" onclick="deleteJob('config')">🗑️ Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+          <div class="action-btn" onclick="createNewJob()">
+            <i>➕</i>
+            <span>Create New Job</span>
+          </div>
+          <div class="action-btn" onclick="runAllJobs()">
+            <i>▶️</i>
+            <span>Run All Jobs</span>
+          </div>
+          <div class="action-btn" onclick="pauseAllJobs()">
+            <i>⏸️</i>
+            <span>Pause All Jobs</span>
+          </div>
+          <div class="action-btn" onclick="viewJobHistory()">
+            <i>📋</i>
+            <span>Job History</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Jobs Specific Styles */
+    .jobs-list {
+      margin-top: 20px;
+    }
+
+    .job-item {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .job-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 20px rgba(76, 201, 240, 0.3);
+      border-color: var(--accent-blue);
+    }
+
+    .job-item.active {
+      border-left: 4px solid var(--accent-green);
+    }
+
+    .job-item.failed {
+      border-left: 4px solid var(--danger-red);
+    }
+
+    .job-item.completed {
+      border-left: 4px solid var(--accent-blue);
+    }
+
+    .job-icon {
+      font-size: 32px;
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .job-content {
+      flex: 1;
+    }
+
+    .job-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 5px;
+    }
+
+    .job-desc {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .job-meta {
+      display: flex;
+      gap: 20px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .job-meta span strong {
+      color: var(--text-light);
+    }
+
+    .job-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    /* Status badges for jobs */
+    .status-badge {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-active {
+      background: rgba(79, 232, 176, 0.2);
+      color: var(--accent-green);
+      border: 1px solid var(--accent-green);
+    }
+
+    .status-paused {
+      background: rgba(245, 158, 11, 0.2);
+      color: #f59e0b;
+      border: 1px solid #f59e0b;
+    }
+
+    .status-error {
+      background: rgba(255, 107, 107, 0.2);
+      color: var(--danger-red);
+      border: 1px solid var(--danger-red);
+    }
+
+    .status-available {
+      background: rgba(76, 201, 240, 0.2);
+      color: var(--accent-blue);
+      border: 1px solid var(--accent-blue);
+    }
+  </style>
+<script>
+/* ================================
+   DASHBOARD INTERACTIVITY
+   ================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Make the Backup System title clickable
+    const backupTitle = document.querySelector('h2');
+    if (backupTitle && backupTitle.textContent.includes('Backup System')) {
+        backupTitle.style.cursor = 'pointer';
+        backupTitle.classList.add('clickable-title');
+        
+        backupTitle.addEventListener('click', function() {
+            window.location.href = '/users/dashboard';
+        });
+        
+        // Add hover effects
+        backupTitle.addEventListener('mouseenter', function() {
+            this.style.textShadow = '0 0 20px #4cc9f0, 0 0 30px #4cc9f0';
+            this.style.transform = 'scale(1.02)';
+        });
+        
+        backupTitle.addEventListener('mouseleave', function() {
+            this.style.textShadow = '0 0 15px #4cc9f0aa';
+            this.style.transform = 'scale(1)';
+        });
+    }
+
+    // Sidebar toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('hidden');
+            menuToggle.classList.toggle('shift-left');
+            
+            // Update toggle button text
+            const isHidden = sidebar.classList.contains('hidden');
+            menuToggle.innerHTML = isHidden ? 
+                '☰' : 
+                '✕';
+        });
+    }
+
+    // Product search and filter functionality
+    const searchInput = document.querySelector('input[type="text"]');
+    const categoryFilter = document.querySelector('select');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    if (searchInput && categoryFilter && productCards.length > 0) {
+        function filterProducts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value.toLowerCase();
+            
+            productCards.forEach(card => {
+                const productName = card.querySelector('h3').textContent.toLowerCase();
+                const productDesc = card.querySelector('.desc').textContent.toLowerCase();
+                const productCategory = card.querySelector('.category-text').textContent.toLowerCase();
+                
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productDesc.includes(searchTerm);
+                const matchesCategory = selectedCategory === '' || 
+                                      productCategory.includes(selectedCategory);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+        
+        searchInput.addEventListener('input', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
+});
+</script>
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Jobs Management Functions
+    function filterJobs() {
+      const searchTerm = document.getElementById('searchJobs').value.toLowerCase();
+      const statusFilter = document.getElementById('statusFilter').value;
+      const typeFilter = document.getElementById('typeFilter').value;
+      
+      const jobItems = document.querySelectorAll('.job-item');
+      
+      jobItems.forEach(job => {
+        const title = job.querySelector('.job-title').textContent.toLowerCase();
+        const desc = job.querySelector('.job-desc').textContent.toLowerCase();
+        const status = job.querySelector('.status-badge').textContent.toLowerCase();
+        const type = job.querySelector('.job-meta span:first-child strong').textContent.toLowerCase();
+        
+        let show = true;
+        
+        if (searchTerm && !title.includes(searchTerm) && !desc.includes(searchTerm)) {
+          show = false;
+        }
+        
+        if (statusFilter && !status.includes(statusFilter)) {
+          show = false;
+        }
+        
+        if (typeFilter && !type.includes(typeFilter)) {
+          show = false;
+        }
+        
+        job.style.display = show ? 'flex' : 'none';
+      });
+    }
+
+    function createNewJob() {
+      alert('Opening job creation wizard...');
+      // In real implementation, this would open a modal or navigate to job creation page
+    }
+
+    function refreshJobs() {
+      alert('Refreshing jobs list...');
+      // In real implementation, this would fetch latest jobs data
+    }
+
+    function pauseJob(jobId) {
+      alert(`Pausing job: ${jobId}`);
+      // In real implementation, this would send API request to pause job
+    }
+
+    function resumeJob(jobId) {
+      alert(`Resuming job: ${jobId}`);
+      // In real implementation, this would send API request to resume job
+    }
+
+    function runJobNow(jobId) {
+      alert(`Running job now: ${jobId}`);
+      // In real implementation, this would send API request to run job immediately
+    }
+
+    function retryJob(jobId) {
+      alert(`Retrying failed job: ${jobId}`);
+      // In real implementation, this would send API request to retry job
+    }
+
+    function viewJobDetails(jobId) {
+      alert(`Viewing details for job: ${jobId}`);
+      // In real implementation, this would navigate to job details page
+    }
+
+    function deleteJob(jobId) {
+      if (confirm(`Are you sure you want to delete job: ${jobId}?`)) {
+        alert(`Deleting job: ${jobId}`);
+        // In real implementation, this would send API request to delete job
+      }
+    }
+
+    function runAllJobs() {
+      if (confirm('Run all backup jobs now?')) {
+        alert('Starting all backup jobs...');
+        // In real implementation, this would send API request to run all jobs
+      }
+    }
+
+    function pauseAllJobs() {
+      if (confirm('Pause all running backup jobs?')) {
+        alert('Pausing all backup jobs...');
+        // In real implementation, this would send API request to pause all jobs
+      }
+    }
+
+    function viewJobHistory() {
+      alert('Opening job history...');
+      // In real implementation, this would navigate to job history page
+    }
+
+    // Initialize active state for current page
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentLink = document.querySelector('a[href="/users/jobs"]');
+      if (currentLink) {
+        currentLink.style.background = 'rgba(76, 201, 240, 0.2)';
+        currentLink.style.borderColor = 'var(--accent-blue)';
+      }
+    });
+  </script>
+
+</body>
+</html>

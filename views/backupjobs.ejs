@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Backup System - Admin Dashboard</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+
+<body>
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+      <h2>Backup System</h2>
+
+      <a href="#" class="nav-link" data-page="dashboard">📊 Dashboard</a>
+      <a href="#" class="nav-link" data-page="backup-jobs">🔄 Backup Jobs</a>
+      <a href="#" class="nav-link" data-page="file-recovery">📁 File Recovery</a>
+      <a href="#" class="nav-link" data-page="reports">📈 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="#" class="nav-link" data-page="system-settings">⚙️ System Settings</a>
+        <a href="#" class="nav-link" data-page="manage-users">👥 Manage Users</a>
+        <a href="#" class="nav-link" data-page="storage-management">💾 Storage Management</a>
+        <a href="#" class="nav-link" data-page="system-logs">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      
+      <!-- Dashboard Page -->
+      <div class="page-content active" id="dashboard-page">
+        <div class="container">
+          <h1>Welcome, <%= currentUser ? currentUser.firstName : 'Admin' %> 👋</h1>
+          <p class="lead">Backup System Dashboard - Monitor and manage your backup operations</p>
+
+          <!-- Dashboard Stats -->
+          <div class="dashboard-stats">
+            <div class="stat-card system-health">
+              <div class="stat-header">
+                <i>❤️</i>
+                <h3>System Health</h3>
+              </div>
+              <div class="stat-content">
+                <div class="progress-bar">
+                  <div class="progress-fill health"></div>
+                </div>
+                <div class="status-details">
+                  <span>80% Good</span>
+                  <span>Optimal</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="stat-card backup-status">
+              <div class="stat-header">
+                <i>✅</i>
+                <h3>Backup Status</h3>
+              </div>
+              <div class="stat-content">
+                <div class="progress-bar">
+                  <div class="progress-fill backup"></div>
+                </div>
+                <div class="status-details">
+                  <div class="status-success">
+                    <i>●</i>
+                    <span>95% Success</span>
+                  </div>
+                  <div class="status-failed">
+                    <i>●</i>
+                    <span>2% Failed</span>
+                  </div>
+                  <div class="status-running">
+                    <i>●</i>
+                    <span>3% Running</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="stat-card storage">
+              <div class="stat-header">
+                <i>💾</i>
+                <h3>Storage</h3>
+              </div>
+              <div class="stat-content">
+                <div class="progress-bar">
+                  <div class="progress-fill storage"></div>
+                </div>
+                <div class="status-details">
+                  <span>1.2TB / 2TB</span>
+                  <span>60% Full</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="stat-card quick-stats">
+              <div class="stat-header">
+                <i>⚡</i>
+                <h3>Quick Stats</h3>
+              </div>
+              <div class="stat-content">
+                <div style="margin-bottom: 10px;">
+                  <i>📁</i>
+                  <span><strong>1,247 Files</strong> Today</span>
+                </div>
+                <div>
+                  <i>⏰</i>
+                  <span><strong>8 Backup Jobs</strong> Active</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart Section -->
+          <div class="chart-section">
+            <div class="chart-header">
+              <h3>Backup Activity</h3>
+              <div>
+                <button class="btn btn-outline" onclick="changeChartRange('week')">Last 7 Days</button>
+                <button class="btn btn-primary" onclick="changeChartRange('month')">Last 30 Days</button>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="backupChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Alerts Section -->
+          <div class="alerts-section">
+            <div class="alerts-header">
+              <h3>Recent Alerts</h3>
+              <button class="btn btn-outline" onclick="viewAllAlerts()">View All</button>
+            </div>
+            
+            <div class="alert-item high">
+              <div class="alert-icon">⚠️</div>
+              <div class="alert-content">
+                <div class="alert-title">Backup failed for Lab-PC-23</div>
+                <div class="alert-desc">Disk write error - backup process interrupted</div>
+                <div class="alert-time">2 hours ago</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn btn-primary" onclick="retryBackup('Lab-PC-23')">Retry</button>
+                <button class="btn btn-outline" onclick="viewAlertDetails('alert1')">View Details</button>
+              </div>
+            </div>
+            
+            <div class="alert-item medium">
+              <div class="alert-icon">💾</div>
+              <div class="alert-content">
+                <div class="alert-title">Storage at 85% capacity</div>
+                <div class="alert-desc">Consider cleaning up old backups or expanding storage</div>
+                <div class="alert-time">5 hours ago</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn btn-primary" onclick="manageStorage()">Manage Storage</button>
+              </div>
+            </div>
+            
+            <div class="alert-item low">
+              <div class="alert-icon">✅</div>
+              <div class="alert-content">
+                <div class="alert-title">Successful system backup completed</div>
+                <div class="alert-desc">All critical systems backed up successfully</div>
+                <div class="alert-time">Yesterday</div>
+              </div>
+              <div class="alert-actions">
+                <button class="btn btn-outline" onclick="viewReport()">View Report</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="quick-actions">
+            <div class="action-btn" onclick="runBackup()">
+              <i>▶️</i>
+              <span>Run Backup Now</span>
+            </div>
+            <div class="action-btn" onclick="viewLogs()">
+              <i>📋</i>
+              <span>View All Logs</span>
+            </div>
+            <div class="action-btn" onclick="openSettings()">
+              <i>⚙️</i>
+              <span>System Settings</span>
+            </div>
+            <div class="action-btn" onclick="manageUsers()">
+              <i>👥</i>
+              <span>User Management</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Backup Jobs Page -->
+      <div class="page-content" id="backup-jobs-page">
+        <div class="container">
+          <h1>🔄 Backup Jobs</h1>
+          <p class="lead">Manage and monitor your backup schedules and jobs</p>
+          <div class="placeholder-content">
+            <i>🔄</i>
+            <h2>Backup Jobs Management</h2>
+            <p>This page will display all scheduled backup jobs, their status, and configuration options.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- File Recovery Page -->
+      <div class="page-content" id="file-recovery-page">
+        <div class="container">
+          <h1>📁 File Recovery</h1>
+          <p class="lead">Recover lost or corrupted files from backups</p>
+          <div class="placeholder-content">
+            <i>📁</i>
+            <h2>File Recovery Interface</h2>
+            <p>This page will allow users to browse and restore files from backup archives.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports Page -->
+      <div class="page-content" id="reports-page">
+        <div class="container">
+          <h1>📈 Reports</h1>
+          <p class="lead">View detailed backup reports and analytics</p>
+          <div class="placeholder-content">
+            <i>📈</i>
+            <h2>Backup Reports & Analytics</h2>
+            <p>This page will show comprehensive reports on backup performance and system metrics.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Settings Page -->
+      <div class="page-content" id="system-settings-page">
+        <div class="container">
+          <h1>⚙️ System Settings</h1>
+          <p class="lead">Configure backup system preferences and options</p>
+          <div class="placeholder-content">
+            <i>⚙️</i>
+            <h2>System Configuration</h2>
+            <p>This page will contain all system settings and configuration options for the backup solution.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manage Users Page -->
+      <div class="page-content" id="manage-users-page">
+        <div class="container">
+          <h1>👥 Manage Users</h1>
+          <p class="lead">Administrate user accounts and permissions</p>
+          <div class="placeholder-content">
+            <i>👥</i>
+            <h2>User Management</h2>
+            <p>This page will allow administrators to manage user accounts, roles, and permissions.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Storage Management Page -->
+      <div class="page-content" id="storage-management-page">
+        <div class="container">
+          <h1>💾 Storage Management</h1>
+          <p class="lead">Monitor and manage backup storage resources</p>
+          <div class="placeholder-content">
+            <i>💾</i>
+            <h2>Storage Configuration</h2>
+            <p>This page will show storage usage, capacity planning, and cleanup options.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- System Logs Page -->
+      <div class="page-content" id="system-logs-page">
+        <div class="container">
+          <h1>📋 System Logs</h1>
+          <p class="lead">View system activity and backup operation logs</p>
+          <div class="placeholder-content">
+            <i>📋</i>
+            <h2>System Logs & Audit Trail</h2>
+            <p>This page will display detailed logs of all backup operations and system activities.</p>
+            <p><em>Content coming soon...</em></p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+<script>
+/* ================================
+   DASHBOARD INTERACTIVITY
+   ================================ */
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Make the Backup System title clickable
+    const backupTitle = document.querySelector('h2');
+    if (backupTitle && backupTitle.textContent.includes('Backup System')) {
+        backupTitle.style.cursor = 'pointer';
+        backupTitle.classList.add('clickable-title');
+        
+        backupTitle.addEventListener('click', function() {
+            window.location.href = '/users/dashboard';
+        });
+        
+        // Add hover effects
+        backupTitle.addEventListener('mouseenter', function() {
+            this.style.textShadow = '0 0 20px #4cc9f0, 0 0 30px #4cc9f0';
+            this.style.transform = 'scale(1.02)';
+        });
+        
+        backupTitle.addEventListener('mouseleave', function() {
+            this.style.textShadow = '0 0 15px #4cc9f0aa';
+            this.style.transform = 'scale(1)';
+        });
+    }
+
+    // Sidebar toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('hidden');
+            menuToggle.classList.toggle('shift-left');
+            
+            // Update toggle button text
+            const isHidden = sidebar.classList.contains('hidden');
+            menuToggle.innerHTML = isHidden ? 
+                '☰' : 
+                '✕';
+        });
+    }
+
+    // Product search and filter functionality
+    const searchInput = document.querySelector('input[type="text"]');
+    const categoryFilter = document.querySelector('select');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    if (searchInput && categoryFilter && productCards.length > 0) {
+        function filterProducts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value.toLowerCase();
+            
+            productCards.forEach(card => {
+                const productName = card.querySelector('h3').textContent.toLowerCase();
+                const productDesc = card.querySelector('.desc').textContent.toLowerCase();
+                const productCategory = card.querySelector('.category-text').textContent.toLowerCase();
+                
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productDesc.includes(searchTerm);
+                const matchesCategory = selectedCategory === '' || 
+                                      productCategory.includes(selectedCategory);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+        
+        searchInput.addEventListener('input', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
+});
+</script>
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Page Navigation
+    document.querySelectorAll('.nav-link').forEach(link => {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        const pageId = this.getAttribute('data-page') + '-page';
+        
+        // Hide all pages
+        document.querySelectorAll('.page-content').forEach(page => {
+          page.classList.remove('active');
+        });
+        
+        // Show selected page
+        document.getElementById(pageId).classList.add('active');
+        
+        // Update active link styling
+        document.querySelectorAll('.nav-link').forEach(nav => {
+          nav.style.background = '';
+          nav.style.borderColor = '';
+        });
+        this.style.background = 'rgba(76, 201, 240, 0.2)';
+        this.style.borderColor = 'var(--accent-blue)';
+      });
+    });
+
+    // Initialize Chart
+    document.addEventListener('DOMContentLoaded', function() {
+      const ctx = document.getElementById('backupChart').getContext('2d');
+      const backupChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Jan 1', 'Jan 2', 'Jan 3', 'Jan 4', 'Jan 5', 'Jan 6', 'Jan 7'],
+          datasets: [
+            {
+              label: 'Successful Backups',
+              data: [92, 94, 96, 95, 97, 95, 98],
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Failed Backups',
+              data: [8, 6, 4, 5, 3, 5, 2],
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              text: 'Daily Success Rate: 92%',
+              font: {
+                size: 16
+              }
+            },
+            legend: {
+              position: 'top',
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: {
+                callback: function(value) {
+                  return value + '%';
+                }
+              }
+            }
+          }
+        }
+      });
+      
+      window.backupChart = backupChart;
+    });
+
+    // Backup System Functions
+    function changeChartRange(range) {
+      alert(`Changing chart to show ${range} data`);
+    }
+
+    function runBackup() {
+      alert('Backup process started! This may take several minutes.');
+    }
+
+    function viewLogs() {
+      // Navigate to System Logs page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('system-logs-page').classList.add('active');
+    }
+
+    function openSettings() {
+      // Navigate to System Settings page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('system-settings-page').classList.add('active');
+    }
+
+    function manageUsers() {
+      // Navigate to Manage Users page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('manage-users-page').classList.add('active');
+    }
+
+    function retryBackup(device) {
+      alert(`Retrying backup for ${device}...`);
+    }
+
+    function viewAlertDetails(alertId) {
+      alert(`Showing details for alert: ${alertId}`);
+    }
+
+    function manageStorage() {
+      // Navigate to Storage Management page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('storage-management-page').classList.add('active');
+    }
+
+    function viewReport() {
+      // Navigate to Reports page
+      document.querySelectorAll('.page-content').forEach(page => {
+        page.classList.remove('active');
+      });
+      document.getElementById('reports-page').classList.add('active');
+    }
+
+    function viewAllAlerts() {
+      alert('Showing all system alerts...');
+    }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Storage Management - Backup System</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- Sidebar Menu -->
+    <div class="sidebar" id="sidebar">
+      <h2>Backup System</h2>
+
+      <a href="/users/profile">👤 Profile</a>
+      <a href="/users/jobs">🔄 Backup Jobs</a>
+      <a href="/users/recovery">📁 File Recovery</a>
+      <a href="/users/reports">📊 Reports</a>
+
+      <% if (currentUser && currentUser.role === "admin") { %>
+        <h3>Admin Tools</h3>
+        <a href="/users/settings">⚙️ System Settings</a>
+        <a href="/users/users">👥 Manage Users</a>
+        <a href="/users/storage" class="active">💾 Storage Management</a>
+        <a href="/users/logs">📋 System Logs</a>
+      <% } %>
+
+      <a href="/users/logout">🚪 Logout</a>
+    </div>
+
+    <!-- Menu Toggle Button -->
+    <button id="menuToggle" class="menu-toggle">☰ Menu</button>
+
+    <!-- Main Content Area -->
+    <div class="main-content" id="mainContent">
+      <div class="container">
+       <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
+        <h1>💾 Storage Management</h1>
+        <p class="lead">Monitor and manage backup storage resources and capacity</p>
+
+        <!-- Storage Overview Stats -->
+        <div class="dashboard-stats">
+          <div class="stat-card system-health">
+            <div class="stat-header">
+              <i>💾</i>
+              <h3>Total Capacity</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                2.0 TB
+              </div>
+              <div class="status-details">
+                <span>Available</span>
+                <span>Max Capacity</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card backup-status">
+            <div class="stat-header">
+              <i>📊</i>
+              <h3>Used Space</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-blue);">
+                1.2 TB
+              </div>
+              <div class="status-details">
+                <span>60% Used</span>
+                <span>0.8 TB Free</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card storage">
+            <div class="stat-header">
+              <i>📁</i>
+              <h3>Backup Files</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-purple);">
+                1,247
+              </div>
+              <div class="status-details">
+                <span>Total Files</span>
+                <span>47 Sets</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="stat-card quick-stats">
+            <div class="stat-header">
+              <i>📈</i>
+              <h3>Growth Rate</h3>
+            </div>
+            <div class="stat-content">
+              <div style="font-size: 2rem; font-weight: bold; text-align: center; color: var(--accent-green);">
+                45 GB
+              </div>
+              <div class="status-details">
+                <span>Per Week</span>
+                <span>+12% ↑</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storage Usage Chart -->
+        <div class="chart-section">
+          <div class="chart-header">
+            <h3>Storage Usage Breakdown</h3>
+            <div>
+              <button class="btn btn-outline" onclick="changeChartView('weekly')">Weekly</button>
+              <button class="btn btn-outline" onclick="changeChartView('monthly')">Monthly</button>
+              <button class="btn btn-primary" onclick="changeChartView('quarterly')">Quarterly</button>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="storageChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Storage Locations -->
+        <div class="content-grid">
+          <div class="content-card">
+            <h3>📍 Storage Locations</h3>
+            <ul class="content-list">
+              <li>
+                <span>Primary Storage</span>
+                <span class="status-badge status-active">Active</span>
+              </li>
+              <li>
+                <span>Secondary Archive</span>
+                <span class="status-badge status-active">Active</span>
+              </li>
+              <li>
+                <span>Temporary Cache</span>
+                <span class="status-badge status-paused">Paused</span>
+              </li>
+              <li>
+                <span>Cloud Mirror</span>
+                <span class="status-badge status-error">Offline</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="content-card">
+            <h3>⚡ Quick Actions</h3>
+            <button class="btn btn-primary" style="width: 100%; margin-bottom: 10px;" onclick="cleanupStorage()">
+              🧹 Cleanup Old Backups
+            </button>
+            <button class="btn btn-outline" style="width: 100%; margin-bottom: 10px;" onclick="expandStorage()">
+              💽 Expand Storage
+            </button>
+            <button class="btn btn-outline" style="width: 100%; margin-bottom: 10px;" onclick="storageReports()">
+              📊 Storage Reports
+            </button>
+            <button class="btn btn-outline" style="width: 100%;" onclick="configureStorage()">
+              ⚙️ Configure Storage
+            </button>
+          </div>
+        </div>
+
+        <!-- Storage Alerts -->
+        <div class="alerts-section">
+          <div class="alerts-header">
+            <h3>⚠️ Storage Alerts</h3>
+            <button class="btn btn-outline" onclick="viewAllAlerts()">View All</button>
+          </div>
+          
+          <div class="alert-item medium">
+            <div class="alert-icon">💾</div>
+            <div class="alert-content">
+              <div class="alert-title">Storage at 85% capacity</div>
+              <div class="alert-desc">Consider cleaning up old backups or expanding storage capacity</div>
+              <div class="alert-time">Alert triggered: 5 hours ago</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-primary" onclick="cleanupStorage()">🧹 Cleanup</button>
+              <button class="btn btn-outline" onclick="expandStorage()">💽 Expand</button>
+            </div>
+          </div>
+          
+          <div class="alert-item low">
+            <div class="alert-icon">📈</div>
+            <div class="alert-content">
+              <div class="alert-title">Rapid storage growth detected</div>
+              <div class="alert-desc">Storage usage increased by 45GB this week - above average</div>
+              <div class="alert-time">Alert triggered: Yesterday</div>
+            </div>
+            <div class="alert-actions">
+              <button class="btn btn-outline" onclick="analyzeGrowth()">📊 Analyze</button>
+              <button class="btn btn-outline" onclick="storageReports()">📋 Report</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Storage Management Actions -->
+        <div class="quick-actions">
+          <div class="action-btn" onclick="cleanupStorage()">
+            <i>🧹</i>
+            <span>Cleanup</span>
+          </div>
+          <div class="action-btn" onclick="expandStorage()">
+            <i>💽</i>
+            <span>Expand</span>
+          </div>
+          <div class="action-btn" onclick="storageReports()">
+            <i>📊</i>
+            <span>Reports</span>
+          </div>
+          <div class="action-btn" onclick="configureStorage()">
+            <i>⚙️</i>
+            <span>Configure</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .content-list li {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .content-list li:last-child {
+      border-bottom: none;
+    }
+  </style>
+
+  <script>
+    // Menu toggle functionality
+    const sidebar = document.getElementById('sidebar');
+    const menuToggle = document.getElementById('menuToggle');
+
+    function updateTogglePosition() {
+      if (sidebar.classList.contains('hidden')) {
+        menuToggle.classList.add('shift-left');
+      } else {
+        menuToggle.classList.remove('shift-left');
+      }
+    }
+
+    function toggleMenu() {
+      sidebar.classList.toggle('hidden');
+      updateTogglePosition();
+    }
+
+    menuToggle.addEventListener('click', toggleMenu);
+    updateTogglePosition();
+
+    // Initialize Storage Chart
+    document.addEventListener('DOMContentLoaded', function() {
+      const ctx = document.getElementById('storageChart').getContext('2d');
+      const storageChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['System Backups', 'User Files', 'Database', 'Archives', 'Temporary'],
+          datasets: [{
+            data: [45, 25, 15, 10, 5],
+            backgroundColor: [
+              '#10b981',
+              '#4cc9f0',
+              '#9d4edd',
+              '#f59e0b',
+              '#6b7280'
+            ],
+            borderWidth: 2,
+            borderColor: 'rgba(255, 255, 255, 0.1)'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              text: 'Storage Usage by Category',
+              font: {
+                size: 16,
+                weight: 'bold'
+              },
+              color: '#00FFFF',
+              padding: 20
+            },
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#00FFFF',
+                font: {
+                  size: 12,
+                  weight: '500'
+                },
+                padding: 15
+              }
+            }
+          }
+        }
+      });
+    });
+
+    // Storage Management Functions
+    function changeChartView(view) {
+      alert(`Changing chart view to: ${view}`);
+      // In real implementation, this would update the chart data
+    }
+
+    function cleanupStorage() {
+      if (confirm('Clean up old backup files? This will permanently delete backups older than retention policy.')) {
+        alert('Starting storage cleanup...');
+      }
+    }
+
+    function expandStorage() {
+      alert('Opening storage expansion options...');
+    }
+
+    function storageReports() {
+      alert('Generating storage reports...');
+    }
+
+    function configureStorage() {
+      alert('Opening storage configuration...');
+    }
+
+    function analyzeGrowth() {
+      alert('Analyzing storage growth patterns...');
+    }
+
+    function viewAllAlerts() {
+      alert('Showing all storage alerts...');
+    }
+
+    // Initialize active state for current page
+    document.addEventListener('DOMContentLoaded', function() {
+      const currentLink = document.querySelector('a[href="/users/storage"]');
+      if (currentLink) {
+        currentLink.style.background = 'rgba(76, 201, 240, 0.2)';
+        currentLink.style.borderColor = 'var(--accent-blue)';
+      }
+    });
+  </script>
+
+</body>
+</html>
