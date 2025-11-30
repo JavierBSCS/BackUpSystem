@@ -234,7 +234,92 @@
       border-bottom: none;
     }
   </style>
+<script>
+/* ================================
+   DASHBOARD INTERACTIVITY
+   ================================ */
 
+document.addEventListener('DOMContentLoaded', function() {
+    // Make the Backup System title clickable
+    const backupTitle = document.querySelector('h2');
+    if (backupTitle && backupTitle.textContent.includes('Backup System')) {
+        backupTitle.style.cursor = 'pointer';
+        backupTitle.classList.add('clickable-title');
+        
+        backupTitle.addEventListener('click', function() {
+            window.location.href = '/users/dashboard';
+        });
+        
+        // Add hover effects
+        backupTitle.addEventListener('mouseenter', function() {
+            this.style.textShadow = '0 0 20px #4cc9f0, 0 0 30px #4cc9f0';
+            this.style.transform = 'scale(1.02)';
+        });
+        
+        backupTitle.addEventListener('mouseleave', function() {
+            this.style.textShadow = '0 0 15px #4cc9f0aa';
+            this.style.transform = 'scale(1)';
+        });
+    }
+
+    // Sidebar toggle functionality
+    const menuToggle = document.querySelector('.menu-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener('click', function() {
+            sidebar.classList.toggle('hidden');
+            menuToggle.classList.toggle('shift-left');
+            
+            // Update toggle button text
+            const isHidden = sidebar.classList.contains('hidden');
+            menuToggle.innerHTML = isHidden ? 
+                '☰' : 
+                '✕';
+        });
+    }
+
+    // Product search and filter functionality
+    const searchInput = document.querySelector('input[type="text"]');
+    const categoryFilter = document.querySelector('select');
+    const productCards = document.querySelectorAll('.product-card');
+    
+    if (searchInput && categoryFilter && productCards.length > 0) {
+        function filterProducts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value.toLowerCase();
+            
+            productCards.forEach(card => {
+                const productName = card.querySelector('h3').textContent.toLowerCase();
+                const productDesc = card.querySelector('.desc').textContent.toLowerCase();
+                const productCategory = card.querySelector('.category-text').textContent.toLowerCase();
+                
+                const matchesSearch = productName.includes(searchTerm) || 
+                                    productDesc.includes(searchTerm);
+                const matchesCategory = selectedCategory === '' || 
+                                      productCategory.includes(selectedCategory);
+                
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 50);
+                } else {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    setTimeout(() => {
+                        card.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+        
+        searchInput.addEventListener('input', filterProducts);
+        categoryFilter.addEventListener('change', filterProducts);
+    }
+});
+</script>
   <script>
     // Menu toggle functionality
     const sidebar = document.getElementById('sidebar');

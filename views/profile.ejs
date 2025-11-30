@@ -19,12 +19,12 @@
   <div class="container">
     <h2 class="title">👤 <%= user.firstName %> <%= user.lastName %>!</h2>
 
-    <!-- Success Message for Password Change -->
-    <% if (typeof passwordChanged !== 'undefined' && passwordChanged === '1') { %>
-      <div class="alert alert-success">
-        ✅ Password changed successfully!
-      </div>
-    <% } %>
+<!-- Success Message for Password Change -->
+<% if (typeof passwordChanged !== 'undefined' && passwordChanged === '1') { %>
+  <div class="alert alert-success">
+    ✅ Password changed successfully!
+  </div>
+<% } %>
 
     <a href="/users/dashboard" class="btn btn-secondary">← Back to Dashboard</a>
 
@@ -37,14 +37,41 @@
       >
     </div>
 
-    <!-- PROFILE DETAILS -->
-    <div class="profile-details">
-      <p><strong>User ID:</strong> <%= user.userId %></p>
-      <p><strong>Email:</strong> <%= user.email %></p>
-      <p><strong>Role:</strong> <%= user.role %></p>
-      <p><strong>Status:</strong> ✅ Active</p>
-      <p><strong>Email Verified:</strong> <%= user.isEmailVerified ? "✅ Yes" : "❌ No" %></p>
+<!-- PROFILE DETAILS -->
+<div class="profile-details">
+  <p><strong>User ID:</strong> <%= user.userId %></p>
+  <p><strong>Email:</strong> <%= user.email %></p>
+  <p><strong>Role:</strong> <%= user.role %></p>
+  <p><strong>Status:</strong> ✅ Active</p>
+  <p><strong>Email Verified:</strong> <%= user.isEmailVerified ? "✅ Yes" : "❌ No" %></p>
+  
+  <!-- ADDRESS INFORMATION -->
+  <% if (user.address || user.province || user.city || user.zip || user.phone) { %>
+    <div class="address-section">
+      <h3 class="sub-section-title">📍 Address Information</h3>
+      <% if (user.address) { %>
+        <p><strong>Address:</strong> <%= user.address %></p>
+      <% } %>
+      <% if (user.city) { %>
+        <p><strong>City:</strong> <%= user.city %></p>
+      <% } %>
+      <% if (user.province) { %>
+        <p><strong>Province:</strong> <%= user.province %></p>
+      <% } %>
+      <% if (user.zip) { %>
+        <p><strong>ZIP Code:</strong> <%= user.zip %></p>
+      <% } %>
+      <% if (user.phone) { %>
+        <p><strong>Phone:</strong> <%= user.phone %></p>
+      <% } %>
     </div>
+  <% } else { %>
+    <div class="address-section">
+      <h3 class="sub-section-title">📍 Address Information</h3>
+      <p><em>No address information provided yet.</em></p>
+    </div>
+  <% } %>
+</div>
 
     <!-- ACTION BUTTONS -->
     <div class="profile-actions">

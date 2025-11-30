@@ -7,15 +7,13 @@ const path = require('path');
 require('dotenv').config();
 const mongoose = require("mongoose");
 
-const ordersRoute = require("./routes/orders");
-const adminOrdersRoute = require("./routes/adminOrders");
+
 
 // ROUTES
 const passwordRoute = require('./routes/password');
 const indexRoute = require('./routes/index');
-const productsRoute = require("./routes/products");
 const usersRoute = require('./routes/users');
-const cartRoute = require("./routes/cart");
+
 
 // MIDDLEWARE
 const requireLogin = require('./middleware/requireLogin');
@@ -64,72 +62,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// ================================
-// ROUTES (CORRECT ORDER)
-// ================================
 
-// 1️⃣ PUBLIC PRODUCT ROUTES FIRST
-app.use("/products", productsRoute);
 
-// 2️⃣ CART ROUTES
-app.use("/cart", cartRoute);
-
-// CHECKOUT ROUTE - SINGLE DEFINITION (UPDATED WITH QR CODE AND PHONE NUMBER)
-app.get("/checkout", requireLogin, async (req, res) => {
-  console.log("🔍 GET /checkout route hit");
-  console.log("📦 Cart contents:", req.session.cart);
-  console.log("👤 User:", req.session.user);
-  
-  const cart = req.session.cart || [];
-  
-  if (cart.length === 0) {
-    console.log("❌ Cart is empty, redirecting to /cart");
-    return res.redirect("/cart");
-  }
-
-  try {
-    // Get QR code and phone number from database
-    const db = req.app.locals.client.db(req.app.locals.dbName);
-    const settingsCol = db.collection("settings");
-    const qrSetting = await settingsCol.findOne({ key: "gcash_qr_code" });
-    const phoneSetting = await settingsCol.findOne({ key: "gcash_phone_number" });
-    
-    console.log("📱 QR Code found:", qrSetting ? "Yes" : "No");
-    console.log("📞 Phone number found:", phoneSetting ? phoneSetting.value : "Not found, using default");
-    
-    // Calculate totals for display
-    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-    const tax = subtotal * 0.12;
-    const total = subtotal + tax;
-    
-    console.log("💰 Calculated totals:", { subtotal, tax, total });
-    
-    // Render from customer folder
-    res.render("customer/checkout", {
-      title: "Checkout",
-      cart: cart,
-      subtotal: subtotal.toFixed(2),
-      tax: tax.toFixed(2),
-      total: total.toFixed(2),
-      qrCodeImage: qrSetting ? qrSetting.value : null,
-      gcashNumber: phoneSetting ? phoneSetting.value : "0917 123 4567" // Pass phone number to template
-    });
-    console.log("✅ Checkout page rendered successfully from customer folder");
-  } catch (err) {
-    console.error("❌ Error rendering checkout page:", err);
-    res.status(500).send("Error loading checkout page");
-  }
-});
-
-// 4️⃣ ORDERS ROUTES - THIS CONTAINS POST /orders/checkout
-app.use("/orders", ordersRoute);
 
 // 5️⃣ USERS ROUTES
 app.use('/users', usersRoute);
 
 // 6️⃣ OTHER ROUTES
 app.use('/password', passwordRoute);
-app.use("/admin", adminOrdersRoute);
+
 
 // 7️⃣ INDEX ROUTE
 app.use('/', indexRoute);

@@ -12,13 +12,48 @@ const upload = require("../middleware/upload");
 const uploadProfile = require("../middleware/uploadProfile");
 const fs = require("fs");
 const path = require("path");
-const uploadProduct = require("../middleware/uploadProduct");
 
 // =======================================================================
-//  PROFILE PAGE
+//  PROFILE PAGE (with fresh data from database)
 // =======================================================================
-router.get("/profile", requireLogin, (req, res) => {
-  res.render("profile", { user: req.session.user });
+router.get("/profile", requireLogin, async (req, res) => {
+  try {
+    const db = req.app.locals.client.db(req.app.locals.dbName);
+    const usersCollection = db.collection("users");
+    
+    // Get fresh user data from database
+    const freshUser = await usersCollection.findOne({ 
+      userId: req.session.user.userId 
+    });
+    
+    if (!freshUser) {
+      return res.status(404).send("User not found");
+    }
+    
+    // Update session with fresh data (optional)
+    req.session.user = {
+      userId: freshUser.userId,
+      firstName: freshUser.firstName,
+      lastName: freshUser.lastName,
+      email: freshUser.email,
+      role: freshUser.role,
+      isEmailVerified: freshUser.isEmailVerified,
+      profileImage: freshUser.profileImage || null,
+      address: freshUser.address || '',
+      province: freshUser.province || '',
+      city: freshUser.city || '',
+      zip: freshUser.zip || '',
+      phone: freshUser.phone || ''
+    };
+    
+      res.render("profile", { 
+        user: req.session.user,
+        passwordChanged: req.query.passwordChanged 
+    });
+  } catch (err) {
+    console.error("❌ Profile error:", err);
+    res.send("Something went wrong.");
+  }
 });
 
 
@@ -329,49 +364,6 @@ router.post("/login", async (req, res) => {
 });
 
 
-// =======================================================================
-//  ORDER HISTORY
-// =======================================================================
-router.get("/orders/history", requireLogin, async (req, res) => {
-  try {
-    const db = req.app.locals.client.db(req.app.locals.dbName);
-    const ordersCol = db.collection("orders");
-    const usersCol = db.collection("users");
-
-    let orders;
-
-    // If user is admin, show all orders. Otherwise, show only their own orders.
-    if (req.session.user.role === "admin") {
-      orders = await ordersCol.find({}).sort({ createdAt: -1 }).toArray();
-      
-      // Get customer info for each order
-      for (let order of orders) {
-        const customer = await usersCol.findOne({ userId: order.userId });
-        if (customer) {
-          order.customerName = `${customer.firstName} ${customer.lastName}`;
-          order.customerEmail = customer.email;
-        } else {
-          order.customerName = "Unknown Customer";
-          order.customerEmail = "N/A";
-        }
-      }
-    } else {
-      orders = await ordersCol
-        .find({ userId: req.session.user.userId })
-        .sort({ createdAt: -1 })
-        .toArray();
-    }
-
-    res.render("orders-history", {
-      title: req.session.user.role === "admin" ? "All Customer Orders" : "My Orders",
-      orders,
-      currentUser: req.session.user
-    });
-  } catch (err) {
-    console.error("Order history error:", err);
-    res.status(500).send("Error loading order history");
-  }
-});
 
 
 // =======================================================================
@@ -401,244 +393,6 @@ router.get("/dashboard", requireLogin, async (req, res) => {
 });
 
 
-// =======================================================================
-//  ADMIN: MANAGE PRODUCTS
-// =======================================================================
-router.get("/admin/products", requireLogin, async (req, res) => {
-  if (req.session.user.role !== "admin")
-    return res.status(403).send("Access denied.");
-
-  const db = req.app.locals.client.db(req.app.locals.dbName);
-  const products = await db.collection("products").find().toArray();
-
-  res.render("admin/manageProducts", {
-    products,
-    currentUser: req.session.user,
-    highlightedProduct: req.query.highlight || null
-  });
-});
-
-
-// =======================================================================
-//  ADD PRODUCT (GET)
-// =======================================================================
-router.get("/admin/products/add", requireLogin, (req, res) => {
-  if (req.session.user.role !== "admin")
-    return res.status(403).send("Access denied.");
-
-  res.render("admin/addproduct", {
-    title: "Add Product",
-    currentUser: req.session.user,
-  });
-});
-
-
-// =======================================================================
-//  ADD PRODUCT (POST) - CLEAN VERSION
-// =======================================================================
-router.post(
-  "/admin/products/add",
-  requireLogin,
-  uploadProduct.array("images", 10),
-  async (req, res) => {
-    if (req.session.user.role !== "admin")
-      return res.status(403).send("Access denied.");
-
-    try {
-      const db = req.app.locals.client.db(req.app.locals.dbName);
-      const { name, price, description, category, stock, status } = req.body;
-
-      // Handle multiple uploaded images
-      const imagesArr = [];
-      if (req.files && req.files.length > 0) {
-        req.files.forEach((file) => {
-          imagesArr.push("/uploads/" + file.filename);
-        });
-      }
-
-      const stockVal = parseInt(stock || "0");
-      let statusVal = status || "available";
-      if (stockVal === 0 && statusVal !== "maintenance")
-        statusVal = "unavailable";
-
-      const product = {
-        name: name || "Untitled",
-        category: category || "General",
-        price: parseFloat(price) || 0,
-        stock: stockVal,
-        status: statusVal,
-        images: imagesArr,
-        description: description || "",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-
-      const result = await db.collection("products").insertOne(product);
-      
-      res.redirect(`/users/admin/products?highlight=${result.insertedId}`);
-    } catch (err) {
-      console.error("❌ Add product error:", err);
-      
-      // Clean up uploaded files if error occurred
-      if (req.files && req.files.length > 0) {
-        req.files.forEach(file => {
-          try {
-            fs.unlinkSync(file.path);
-          } catch (err) {
-            console.error("Error cleaning up file:", err);
-          }
-        });
-      }
-      
-      res.send("Something went wrong.");
-    }
-  }
-);
-
-
-// =======================================================================
-//  EDIT PRODUCT (GET)
-// =======================================================================
-router.get("/admin/products/edit/:id", requireLogin, async (req, res) => {
-  if (req.session.user.role !== "admin")
-    return res.status(403).send("Access denied.");
-
-  try {
-    const db = req.app.locals.client.db(req.app.locals.dbName);
-
-    const product = await db
-      .collection("products")
-      .findOne({ _id: new ObjectId(req.params.id) });
-
-    if (!product) return res.send("Product not found.");
-
-    res.render("admin/editProduct", {
-      product,
-      currentUser: req.session.user,
-    });
-  } catch (err) {
-    console.error("❌ Fetch product error:", err);
-    res.send("Something went wrong.");
-  }
-});
-
-// =======================================================================
-//  EDIT PRODUCT (POST) - CLEAN VERSION
-// =======================================================================
-router.post(
-  "/admin/products/edit/:id",
-  requireLogin,
-  uploadProduct.array("images", 10),
-  async (req, res) => {
-    if (req.session.user.role !== "admin")
-      return res.status(403).send("Access denied.");
-
-    try {
-      const db = req.app.locals.client.db(req.app.locals.dbName);
-      const { name, price, description, category, stock, status, deletedImages } = req.body;
-
-      const product = await db
-        .collection("products")
-        .findOne({ _id: new ObjectId(req.params.id) });
-
-      if (!product) return res.send("Product not found.");
-
-      // Start with existing images
-      let imagesArr = Array.isArray(product.images) ? [...product.images] : [];
-
-      // Remove deleted images
-      if (deletedImages && deletedImages.trim() !== '') {
-        try {
-          const deletedArray = JSON.parse(deletedImages);
-          imagesArr = imagesArr.filter(img => !deletedArray.includes(img));
-          
-          // Delete the actual files from server
-          deletedArray.forEach(imgPath => {
-            try {
-              if (imgPath.startsWith('/uploads/')) {
-                const filename = imgPath.split('/').pop();
-                const filePath = path.join(__dirname, '..', 'public', 'uploads', filename);
-                if (fs.existsSync(filePath)) {
-                  fs.unlinkSync(filePath);
-                }
-              }
-            } catch (err) {
-              // Silent fail for file deletion errors
-            }
-          });
-        } catch (parseError) {
-          // Silent fail for parsing errors
-        }
-      }
-
-      // Add new uploaded images
-      if (req.files && req.files.length > 0) {
-        req.files.forEach(file => {
-          imagesArr.push("/uploads/" + file.filename);
-        });
-      }
-
-      const stockVal = parseInt(stock || "0");
-      let statusVal = status || "available";
-      if (stockVal === 0 && statusVal !== "maintenance")
-        statusVal = "unavailable";
-
-      await db.collection("products").updateOne(
-        { _id: new ObjectId(req.params.id) },
-        {
-          $set: {
-            name,
-            description,
-            category: category || "General",
-            stock: stockVal,
-            price: parseFloat(price) || 0,
-            status: statusVal,
-            images: imagesArr,
-            updatedAt: new Date(),
-          },
-        }
-      );
-
-      res.redirect(`/users/admin/products?highlight=${req.params.id}`);
-    } catch (err) {
-      console.error("❌ Update product error:", err);
-      
-      // Clean up uploaded files if error occurred
-      if (req.files && req.files.length > 0) {
-        req.files.forEach(file => {
-          try {
-            fs.unlinkSync(file.path);
-          } catch (err) {
-            // Silent fail for cleanup errors
-          }
-        });
-      }
-      
-      res.send("Something went wrong.");
-    }
-  }
-);
-
-// =======================================================================
-//  DELETE PRODUCT
-// =======================================================================
-router.get("/admin/products/delete/:id", requireLogin, async (req, res) => {
-  if (req.session.user.role !== "admin")
-    return res.status(403).send("Access denied.");
-
-  try {
-    const db = req.app.locals.client.db(req.app.locals.dbName);
-    await db
-      .collection("products")
-      .deleteOne({ _id: new ObjectId(req.params.id) });
-
-    res.redirect("/users/admin/products");
-  } catch (err) {
-    console.error("❌ Delete product error:", err);
-    res.send("Something went wrong.");
-  }
-});
-
 
 // =======================================================================
 //  ADMIN DASHBOARD
@@ -658,6 +412,65 @@ router.get("/admin", requireLogin, async (req, res) => {
 });
 
 // In users.js - Add these routes for QR code management
+
+
+// =======================================================================
+//  CHANGE PASSWORD (POST)
+// =======================================================================
+router.post("/change-password/:userId", requireLogin, async (req, res) => {
+  try {
+    if (req.session.user.userId !== req.params.userId) {
+      return res.status(403).send("❌ You can only change your own password.");
+    }
+
+    const db = req.app.locals.client.db(req.app.locals.dbName);
+    const usersCollection = db.collection("users");
+
+    const { oldPassword, newPassword, confirmPassword } = req.body;
+
+    // Get current user
+    const user = await usersCollection.findOne({ userId: req.params.userId });
+    if (!user) {
+      return res.send("❌ User not found.");
+    }
+
+    // Validate old password
+    const isOldPasswordValid = await bcrypt.compare(oldPassword, user.passwordHash);
+    if (!isOldPasswordValid) {
+      return res.send("❌ Current password is incorrect.");
+    }
+
+    // Validate new password
+    if (newPassword.length < 8) {
+      return res.send("❌ New password must be at least 8 characters long.");
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.send("❌ New passwords do not match.");
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(newPassword, saltRounds);
+
+    // Update password in database
+    await usersCollection.updateOne(
+      { userId: req.params.userId },
+      { 
+        $set: { 
+          passwordHash: hashedPassword,
+          updatedAt: new Date()
+        } 
+      }
+    );
+
+    // Redirect to profile with success message
+    res.redirect("/users/profile?passwordChanged=1");
+    
+  } catch (err) {
+    console.error("❌ Change password error:", err);
+    res.send("Something went wrong.");
+  }
+});
 
 // =======================================================================
 //  MANAGE QR CODES (GET) - Admin only
